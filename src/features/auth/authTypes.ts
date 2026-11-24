@@ -67,8 +67,9 @@ export function isAuthTokenResponse(value: unknown): value is AuthTokenResponse 
   if (typeof data !== 'object' || data === null) return false
   const tokenData = data as Record<string, unknown>
   return (
+    (value as { success?: unknown }).success === true &&
     typeof tokenData.accessToken === 'string' &&
-    tokenData.accessToken.length > 0 &&
+    tokenData.accessToken.trim().length > 0 &&
     typeof tokenData.expiresIn === 'number' &&
     Number.isFinite(tokenData.expiresIn)
   )
