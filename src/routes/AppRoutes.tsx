@@ -11,6 +11,7 @@ import DashboardPage from '@/features/workspaces/DashboardPage'
 import WorkspaceOverviewPage from '@/features/workspaces/WorkspaceOverviewPage'
 import WorkspaceSettingsPage from '@/features/workspaces/WorkspaceSettingsPage'
 import ProjectDetailsPage from '@/features/workspaces/ProjectDetailsPage'
+import ProjectOverviewPage from '@/features/workspaces/ProjectOverviewPage'
 import { useAppSelector } from '@/app/hooks'
 import { Navigate, useLocation } from 'react-router-dom'
 
@@ -48,6 +49,7 @@ function AppRoutes() {
         <Route path="/workspaces/:workspaceId/members" element={<WorkspaceMembersPage />} />
         <Route path="/workspaces/:workspaceId/settings" element={<WorkspaceSettingsPage />} />
         <Route path="/workspaces/:workspaceId/projects/:projectId" element={<ProjectDetailsPage />} />
+        <Route path="/workspaces/:workspaceId/projects/:projectId/overview" element={<ProjectOverviewPage />} />
         <Route path="/workspaces/:workspaceId/projects/:projectId/members" element={<ProjectMembersPage />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />

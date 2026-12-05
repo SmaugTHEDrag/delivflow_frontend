@@ -50,14 +50,7 @@ function ProjectMembersPage() {
 
   return (
     <div className="mx-auto max-w-[1180px] px-5 py-8 md:px-8">
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Project members</h1>
-          <p className="mt-1 text-sm text-slate-500">Manage project-specific assignments</p>
-        </div>
-        {projectLoading && <div className="mb-4 rounded-xl bg-white p-4 text-sm text-slate-500">Checking project access...</div>}
-        {projectError && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Project could not be loaded or is not accessible in this workspace.</div>}
-        {project?.status === 'ARCHIVED' && <div className="mb-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">This project is archived. Member assignments are read-only.</div>}
+      <div className="mb-4 flex justify-end">
         {canManage && !projectLoading && !projectError && (
           <button
             type="button"
@@ -70,6 +63,9 @@ function ProjectMembersPage() {
           </button>
         )}
       </div>
+      {projectLoading && <div className="mb-4 rounded-xl bg-white p-4 text-sm text-slate-500">Checking project access...</div>}
+      {projectError && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Project could not be loaded or is not accessible in this workspace.</div>}
+      {project?.status === 'ARCHIVED' && <div className="mb-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">This project is archived. Member assignments are read-only.</div>}
       {(isLoading || projectLoading) && <div className="rounded-2xl bg-white p-10 text-center text-sm text-slate-500">Loading members...</div>}
       {(isError || projectError) && <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">Members could not be loaded.</div>}
       {(updateState.isError || removeState.isError) && (

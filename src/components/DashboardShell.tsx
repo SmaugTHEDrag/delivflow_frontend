@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom'
 import { Bell, FolderKanban, LayoutDashboard, LogOut, Settings, Users } from 'lucide-react'
-import { useListWorkspacesQuery } from '@/features/workspaces/workspaceApi'
+import { useGetProjectQuery, useListWorkspacesQuery } from '@/features/workspaces/workspaceApi'
 import { useGetCurrentUserQuery, useLogoutMutation } from '@/features/auth/authApi'
 
 function DashboardShell() {
@@ -8,6 +8,10 @@ function DashboardShell() {
   const navigate = useNavigate()
   const { currentData: workspaces } = useListWorkspacesQuery()
   const { currentData: currentUser } = useGetCurrentUserQuery()
+  const { currentData: project } = useGetProjectQuery(
+    { workspaceId: workspaceId ?? '', projectId: projectId ?? '' },
+    { skip: !workspaceId || !projectId },
+  )
   const [logout] = useLogoutMutation()
 
   const workspace = workspaces?.find((item) => item.id === workspaceId) ?? workspaces?.[0]
@@ -58,12 +62,6 @@ function DashboardShell() {
               <NavItem to={`/workspaces/${workspace.id}/projects`} icon={<FolderKanban size={18} />} label="Projects" />
               <NavItem to={`/workspaces/${workspace.id}/members`} icon={<Users size={18} />} label="Workspace members" />
               <NavItem to={`/workspaces/${workspace.id}/settings`} icon={<Settings size={18} />} label="Settings" />
-              {projectId && (
-                <>
-                  <NavItem to={`/workspaces/${workspace.id}/projects/${projectId}/members`} icon={<Users size={18} />} label="Project members" />
-                  <NavItem to={`/workspaces/${workspace.id}/projects/${projectId}`} icon={<Settings size={18} />} label="Project details" />
-                </>
-              )}
             </>
           )}
         </nav>
@@ -133,6 +131,23 @@ function DashboardShell() {
             </details>
           </div>
         </header>
+        {workspaceId && projectId && workspace && project && (
+          <section className="border-b border-slate-200/80 bg-white px-5 pt-4 md:px-8">
+            <nav aria-label="Breadcrumb" className="text-xs text-slate-500">
+              <Link to={`/workspaces/${workspaceId}`} className="hover:text-blue-600">
+                {workspace.name}
+              </Link>
+              <span className="px-2" aria-hidden="true">/</span>
+              <span className="text-slate-700">{project.name}</span>
+            </nav>
+            <h1 className="mt-1 text-xl font-semibold text-slate-900">{project.name}</h1>
+            <nav aria-label="Project navigation" className="mt-3 flex gap-5 overflow-x-auto">
+              <ProjectTab to={`/workspaces/${workspaceId}/projects/${projectId}/overview`} label="Overview" />
+              <ProjectTab to={`/workspaces/${workspaceId}/projects/${projectId}/members`} label="Members" />
+              <ProjectTab to={`/workspaces/${workspaceId}/projects/${projectId}`} label="Details" />
+            </nav>
+          </section>
+        )}
         <Outlet />
       </main>
     </div>
@@ -143,15 +158,17 @@ function NavItem({
   to,
   icon,
   label,
+  end = true,
 }: {
   to: string
   icon: React.ReactNode
   label: string
+  end?: boolean
 }) {
   return (
     <NavLink
       to={to}
-      end={to === '/'}
+      end={end}
       className={({ isActive }) =>
         `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium ${
           isActive ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-100'
@@ -159,6 +176,24 @@ function NavItem({
       }
     >
       {icon}
+      {label}
+    </NavLink>
+  )
+}
+
+function ProjectTab({ to, label }: { to: string; label: string }) {
+  return (
+    <NavLink
+      to={to}
+      end
+      className={({ isActive }) =>
+        `shrink-0 border-b-2 px-1 pb-3 text-sm font-medium ${
+          isActive
+            ? 'border-blue-600 text-blue-600'
+            : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700'
+        }`
+      }
+    >
       {label}
     </NavLink>
   )
