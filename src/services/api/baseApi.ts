@@ -19,6 +19,7 @@ type ApiState = {
   auth: {
     accessToken: string | null
     csrf: { token: string; headerName: string } | null
+    sessionGeneration: number
   }
 }
 
@@ -60,9 +61,15 @@ async function retryOnce(
   api: BaseQueryApi,
   extraOptions: Parameters<typeof rawBaseQuery>[2],
   tokenUsed: string,
+  sessionGeneration: number,
 ): Promise<BaseQueryResult> {
   const retry = await rawBaseQuery(args, api, extraOptions)
-  if (retry.error?.status === 401 && authState(api.getState()).accessToken === tokenUsed) {
+  const auth = authState(api.getState())
+  if (
+    retry.error?.status === 401 &&
+    auth.accessToken === tokenUsed &&
+    auth.sessionGeneration === sessionGeneration
+  ) {
     clearSession(api)
   }
   return retry
@@ -89,7 +96,11 @@ const rawBaseQuery = fetchBaseQuery({
   },
 })
 
-let refreshPromise: Promise<BaseQueryResult> | null = null
+let refreshPromise: {
+  accessToken: string
+  sessionGeneration: number
+  promise: Promise<BaseQueryResult>
+} | null = null
 
 const baseQueryWithRefresh = async (
   args: string | FetchArgs,
@@ -107,34 +118,46 @@ const baseQueryWithRefresh = async (
   }
 
   const originalToken = auth.accessToken
+  const originalSessionGeneration = auth.sessionGeneration
   const result = await rawBaseQuery(args, api, extraOptions)
   if (result.error?.status !== 401 || excludedAuthPaths.has(url)) {
     return result
   }
+  if (!originalToken) return result
 
-  const latestToken = authState(api.getState()).accessToken
-  if (latestToken !== originalToken) {
-    return latestToken
-      ? retryOnce(args, api, extraOptions, latestToken)
+  const latestAuth = authState(api.getState())
+  if (latestAuth.sessionGeneration !== originalSessionGeneration) return result
+  if (latestAuth.accessToken !== originalToken) {
+    return latestAuth.accessToken
+      ? retryOnce(args, api, extraOptions, latestAuth.accessToken, originalSessionGeneration)
       : result
   }
 
-  if (!refreshPromise) {
-    refreshPromise = Promise.resolve(rawBaseQuery(
-      { url: '/api/auth/refresh', method: 'POST' },
-      api,
-      extraOptions,
-    ))
+  if (
+    !refreshPromise ||
+    refreshPromise.accessToken !== originalToken ||
+    refreshPromise.sessionGeneration !== originalSessionGeneration
+  ) {
+    refreshPromise = {
+      accessToken: originalToken,
+      sessionGeneration: originalSessionGeneration,
+      promise: Promise.resolve(rawBaseQuery(
+        { url: '/api/auth/refresh', method: 'POST' },
+        api,
+        extraOptions,
+      )),
+    }
   }
 
-  const pendingRefresh = refreshPromise
+  const pendingRefresh = refreshPromise.promise
   const refreshResult = await pendingRefresh
-  if (refreshPromise === pendingRefresh) refreshPromise = null
+  if (refreshPromise?.promise === pendingRefresh) refreshPromise = null
 
-  const tokenAfterRefresh = authState(api.getState()).accessToken
-  if (tokenAfterRefresh !== originalToken) {
-    return tokenAfterRefresh
-      ? retryOnce(args, api, extraOptions, tokenAfterRefresh)
+  const authAfterRefresh = authState(api.getState())
+  if (authAfterRefresh.sessionGeneration !== originalSessionGeneration) return result
+  if (authAfterRefresh.accessToken !== originalToken) {
+    return authAfterRefresh.accessToken
+      ? retryOnce(args, api, extraOptions, authAfterRefresh.accessToken, originalSessionGeneration)
       : result
   }
 
@@ -158,6 +181,7 @@ const baseQueryWithRefresh = async (
     api,
     extraOptions,
     refreshResult.data.data.accessToken,
+    originalSessionGeneration,
   )
 }
 

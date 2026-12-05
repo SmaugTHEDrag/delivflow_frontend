@@ -16,6 +16,7 @@ interface AuthState {
   expiresIn: number | null
   csrf: CsrfConfiguration | null
   status: AuthStatus
+  sessionGeneration: number
 }
 
 const initialState: AuthState = {
@@ -23,6 +24,7 @@ const initialState: AuthState = {
   expiresIn: null,
   csrf: null,
   status: 'initializing',
+  sessionGeneration: 0,
 }
 
 const authSlice = createSlice({
@@ -35,7 +37,19 @@ const authSlice = createSlice({
     ) {
       state.accessToken = action.payload.accessToken
       state.expiresIn = action.payload.expiresIn
+    },
+    setAuthenticated(state) {
       state.status = 'authenticated'
+    },
+    beginAuthTransition(state) {
+      state.status = 'initializing'
+      state.sessionGeneration += 1
+    },
+    setInitializing(state) {
+      state.accessToken = null
+      state.expiresIn = null
+      state.status = 'initializing'
+      state.sessionGeneration += 1
     },
     setCsrf(state, action: PayloadAction<CsrfConfiguration | null>) {
       state.csrf = action.payload
@@ -44,6 +58,7 @@ const authSlice = createSlice({
       state.accessToken = null
       state.expiresIn = null
       state.status = 'unauthenticated'
+      state.sessionGeneration += 1
     },
     setRecoverableError(state) {
       state.status = 'recoverable-error'
@@ -52,8 +67,11 @@ const authSlice = createSlice({
 })
 
 export const {
+  beginAuthTransition,
   setAccessToken,
+  setAuthenticated,
   setCsrf,
+  setInitializing,
   setRecoverableError,
   setUnauthenticated,
 } = authSlice.actions

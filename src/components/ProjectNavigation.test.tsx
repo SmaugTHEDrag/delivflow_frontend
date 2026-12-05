@@ -7,7 +7,7 @@ import { Provider } from 'react-redux'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { baseApi } from '@/services/api/baseApi'
-import authReducer, { setAccessToken } from '@/features/auth/authSlice'
+import authReducer, { setAccessToken, setAuthenticated } from '@/features/auth/authSlice'
 import AppRoutes from '@/routes/AppRoutes'
 
 const workspace = {
@@ -40,6 +40,7 @@ function createStore() {
     middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(baseApi.middleware),
   })
   store.dispatch(setAccessToken({ accessToken: 'access-current', expiresIn: 300 }))
+  store.dispatch(setAuthenticated())
   return store
 }
 

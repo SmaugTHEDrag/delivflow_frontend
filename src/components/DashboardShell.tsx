@@ -12,7 +12,7 @@ function DashboardShell() {
     { workspaceId: workspaceId ?? '', projectId: projectId ?? '' },
     { skip: !workspaceId || !projectId },
   )
-  const [logout] = useLogoutMutation()
+  const [logout, { isLoading: isLoggingOut }] = useLogoutMutation()
 
   const workspace = workspaces?.find((item) => item.id === workspaceId) ?? workspaces?.[0]
   const fullName = [currentUser?.firstName, currentUser?.lastName]
@@ -22,6 +22,14 @@ function DashboardShell() {
     .filter((name): name is string => Boolean(name?.trim()))
     .map((name) => name.trim()[0]?.toUpperCase())
     .join('')
+
+  const handleLogout = async () => {
+    try {
+      await logout().unwrap()
+    } catch {
+      navigate('/login', { replace: true, state: 'logout-failed' })
+    }
+  }
 
   return (
     <div className="min-h-screen bg-[#f7f9fc] text-slate-900">
@@ -68,8 +76,9 @@ function DashboardShell() {
 
         <button
           type="button"
-          onClick={() => void logout()}
-          className="mt-auto flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100"
+          onClick={() => void handleLogout()}
+          disabled={isLoggingOut}
+          className="mt-auto flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <LogOut size={18} />
           Sign out
