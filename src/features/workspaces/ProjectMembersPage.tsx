@@ -18,7 +18,7 @@ import {
 function ProjectMembersPage() {
   const { workspaceId = '', projectId = '' } = useParams()
   const [open, setOpen] = useState(false)
-  const { data: currentUser } = useGetCurrentUserQuery()
+  const { currentData: currentUser } = useGetCurrentUserQuery()
   const { currentData: workspace } = useGetWorkspaceQuery(workspaceId)
   const { currentData: project, isLoading: projectLoading, isError: projectError } =
     useGetProjectQuery({ workspaceId, projectId })

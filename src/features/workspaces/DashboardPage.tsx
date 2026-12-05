@@ -8,7 +8,7 @@ import type { Workspace } from './workspaceTypes'
 function DashboardPage() {
   const navigate = useNavigate()
   const [createOpen, setCreateOpen] = useState(false)
-  const { data: workspaces = [], isLoading, isError } = useListWorkspacesQuery()
+  const { currentData: workspaces = [], isLoading, isError } = useListWorkspacesQuery()
   const selectedWorkspace = workspaces[0]
   const { currentData: projects = [], isLoading: projectsLoading, isError: projectsError } =
     useListProjectsQuery(selectedWorkspace?.id ?? '', { skip: !selectedWorkspace })

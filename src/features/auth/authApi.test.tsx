@@ -4,11 +4,14 @@ import { act, StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { Provider } from 'react-redux'
 import { configureStore } from '@reduxjs/toolkit'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AuthBootstrap from './AuthBootstrap'
 import { authApi } from './authApi'
 import authReducer, { setAccessToken, setCsrf } from './authSlice'
 import { baseApi } from '@/services/api/baseApi'
+import { workspaceApi } from '@/features/workspaces/workspaceApi'
+import AppRoutes from '@/routes/AppRoutes'
 
 const accessToken = (token: string) => ({
   success: true,
@@ -145,6 +148,193 @@ describe('auth API base query', () => {
       nonce: 'random-nonce-value',
     })
     expect(store.getState().auth.accessToken).toBe('google-access')
+  })
+
+  it('clears workspace, project, and member caches across logout and account replacement', async () => {
+    const store = createTestStore()
+    store.dispatch(setCsrf({ token: 'csrf-value', headerName: 'X-SESSION-CSRF' }))
+    const workspaces = {
+      'access-a': [{
+        id: 'workspace-a',
+        name: 'Workspace A',
+        slug: 'workspace-a',
+        ownerUserId: 'user-a',
+        currentUserRole: 'OWNER',
+        createdAt: '2026-12-05T00:00:00Z',
+        updatedAt: '2026-12-05T00:00:00Z',
+      }],
+      'access-b': [{
+        id: 'workspace-b',
+        name: 'Workspace B',
+        slug: 'workspace-b',
+        ownerUserId: 'user-b',
+        currentUserRole: 'OWNER',
+        createdAt: '2026-12-05T00:00:00Z',
+        updatedAt: '2026-12-05T00:00:00Z',
+      }],
+      'access-c': [],
+    }
+    const member = (userId: string, keycloakId: string) => [{
+      userId,
+      fullName: `Member ${userId}`,
+      email: `${userId}@example.com`,
+      role: 'MEMBER',
+      avatarUrl: null,
+      keycloakId,
+    }]
+    fetchMock.mockImplementation(async (input, init) => {
+      const request = input instanceof Request
+        ? input
+        : new Request(input as RequestInfo, init)
+      const path = new URL(request.url).pathname
+      const authorization = request.headers.get('Authorization')
+      if (path === '/api/auth/login') {
+        const body = await request.clone().json() as { email: string }
+        const token = body.email === 'a@example.com'
+          ? 'access-a'
+          : body.email === 'b@example.com'
+            ? 'access-b'
+            : 'access-c'
+        return jsonResponse(accessToken(token))
+      }
+      if (path === '/api/auth/logout') {
+        return jsonResponse({ success: true, message: 'ok', data: null })
+      }
+      if (path === '/api/workspaces') {
+        return jsonResponse(workspaces[authorization?.replace('Bearer ', '') as keyof typeof workspaces] ?? [])
+      }
+      if (path === '/api/workspaces/workspace-a/projects') {
+        return jsonResponse([{
+          id: 'project-a',
+          workspaceId: 'workspace-a',
+          name: 'Project A',
+          description: null,
+          status: 'ACTIVE',
+          createdByUserId: 'user-a',
+          createdAt: '2026-12-05T00:00:00Z',
+          updatedAt: '2026-12-05T00:00:00Z',
+        }])
+      }
+      if (path === '/api/workspaces/workspace-b/projects') {
+        return jsonResponse([{
+          id: 'project-b',
+          workspaceId: 'workspace-b',
+          name: 'Project B',
+          description: null,
+          status: 'ACTIVE',
+          createdByUserId: 'user-b',
+          createdAt: '2026-12-05T00:00:00Z',
+          updatedAt: '2026-12-05T00:00:00Z',
+        }])
+      }
+      if (path === '/api/workspaces/workspace-a/members') {
+        return jsonResponse(member('user-a', 'subject-a'))
+      }
+      if (path === '/api/workspaces/workspace-b/members') {
+        return jsonResponse(member('user-b', 'subject-b'))
+      }
+      if (path === '/api/workspaces/workspace-a/projects/project-a/members') {
+        return jsonResponse(member('user-a', 'subject-a'))
+      }
+      if (path === '/api/workspaces/workspace-b/projects/project-b/members') {
+        return jsonResponse(member('user-b', 'subject-b'))
+      }
+      return jsonResponse({})
+    })
+
+    const login = (email: string) => store.dispatch(
+      authApi.endpoints.login.initiate({ email, password: 'StrongPass1' }),
+    ).unwrap()
+    const loadAccountAData = async () => {
+      await store.dispatch(workspaceApi.endpoints.listWorkspaces.initiate(undefined, { subscribe: false })).unwrap()
+      await store.dispatch(workspaceApi.endpoints.listProjects.initiate('workspace-a', { subscribe: false })).unwrap()
+      await store.dispatch(workspaceApi.endpoints.listWorkspaceMembers.initiate('workspace-a', { subscribe: false })).unwrap()
+      await store.dispatch(workspaceApi.endpoints.listProjectMembers.initiate(
+        { workspaceId: 'workspace-a', projectId: 'project-a' },
+        { subscribe: false },
+      )).unwrap()
+    }
+
+    await login('a@example.com')
+    await loadAccountAData()
+    expect(workspaceApi.endpoints.listWorkspaces.select()(store.getState()).data?.[0]?.id)
+      .toBe('workspace-a')
+
+    await store.dispatch(authApi.endpoints.logout.initiate()).unwrap()
+    expect(workspaceApi.endpoints.listWorkspaces.select()(store.getState()).data).toBeUndefined()
+    expect(workspaceApi.endpoints.listProjects.select('workspace-a')(store.getState()).data).toBeUndefined()
+    expect(workspaceApi.endpoints.listWorkspaceMembers.select('workspace-a')(store.getState()).data).toBeUndefined()
+    expect(workspaceApi.endpoints.listProjectMembers.select({
+      workspaceId: 'workspace-a',
+      projectId: 'project-a',
+    })(store.getState()).data).toBeUndefined()
+
+    await login('b@example.com')
+    const workspaceB = await store.dispatch(
+      workspaceApi.endpoints.listWorkspaces.initiate(undefined, { subscribe: false }),
+    ).unwrap()
+    expect(workspaceB.map(({ id }) => id)).toEqual(['workspace-b'])
+    const workspaceRequests = fetchMock.mock.calls
+      .map(([input, init]) => input instanceof Request ? input : new Request(input as RequestInfo, init))
+      .filter((request) => new URL(request.url).pathname === '/api/workspaces')
+    expect(workspaceRequests.at(-1)?.headers.get('Authorization')).toBe('Bearer access-b')
+    expect(workspaceApi.endpoints.listProjects.select('workspace-a')(store.getState()).data).toBeUndefined()
+    expect(workspaceApi.endpoints.listWorkspaceMembers.select('workspace-a')(store.getState()).data).toBeUndefined()
+    expect(workspaceApi.endpoints.listProjectMembers.select({
+      workspaceId: 'workspace-a',
+      projectId: 'project-a',
+    })(store.getState()).data).toBeUndefined()
+
+    await store.dispatch(workspaceApi.endpoints.listProjects.initiate('workspace-b', { subscribe: false })).unwrap()
+    await store.dispatch(workspaceApi.endpoints.listWorkspaceMembers.initiate('workspace-b', { subscribe: false })).unwrap()
+    await store.dispatch(workspaceApi.endpoints.listProjectMembers.initiate(
+      { workspaceId: 'workspace-b', projectId: 'project-b' },
+      { subscribe: false },
+    )).unwrap()
+    await login('c@example.com')
+    expect(workspaceApi.endpoints.listWorkspaces.select()(store.getState()).data).toBeUndefined()
+    expect(workspaceApi.endpoints.listProjects.select('workspace-b')(store.getState()).data).toBeUndefined()
+    expect(workspaceApi.endpoints.listWorkspaceMembers.select('workspace-b')(store.getState()).data).toBeUndefined()
+    expect(workspaceApi.endpoints.listProjectMembers.select({
+      workspaceId: 'workspace-b',
+      projectId: 'project-b',
+    })(store.getState()).data).toBeUndefined()
+    const emptyWorkspaceList = await store.dispatch(
+      workspaceApi.endpoints.listWorkspaces.initiate(undefined, { subscribe: false }),
+    ).unwrap()
+    expect(emptyWorkspaceList).toEqual([])
+  })
+
+  it('clears user-scoped API data when logout cannot reach the server', async () => {
+    const store = createTestStore()
+    store.dispatch(setAccessToken({ accessToken: 'access-current', expiresIn: 300 }))
+    store.dispatch(setCsrf({ token: 'csrf-value', headerName: 'X-SESSION-CSRF' }))
+    fetchMock.mockImplementation(async (input, init) => {
+      const request = input instanceof Request
+        ? input
+        : new Request(input as RequestInfo, init)
+      return new URL(request.url).pathname === '/api/workspaces'
+        ? jsonResponse([{
+            id: 'workspace-current',
+            name: 'Current workspace',
+            slug: 'current',
+            ownerUserId: 'user-current',
+            currentUserRole: 'OWNER',
+            createdAt: '2026-12-05T00:00:00Z',
+            updatedAt: '2026-12-05T00:00:00Z',
+          }])
+        : jsonResponse({ message: 'logout unavailable' }, 503)
+    })
+    await store.dispatch(
+      workspaceApi.endpoints.listWorkspaces.initiate(undefined, { subscribe: false }),
+    ).unwrap()
+
+    await expect(
+      store.dispatch(authApi.endpoints.logout.initiate()).unwrap(),
+    ).rejects.toBeDefined()
+
+    expect(store.getState().auth.status).toBe('recoverable-error')
+    expect(workspaceApi.endpoints.listWorkspaces.select()(store.getState()).data).toBeUndefined()
   })
 
   it('shares one refresh across concurrent 401 responses and retries both requests', async () => {
@@ -305,6 +495,42 @@ describe('auth API base query', () => {
     ).rejects.toBeDefined()
     expect(store.getState().auth.status).toBe('recoverable-error')
     expect(store.getState().auth.accessToken).toBe('access-old')
+  })
+})
+
+describe('protected application routes', () => {
+  let root: Root
+  let container: HTMLDivElement
+  let store: TestStore
+
+  beforeEach(() => {
+    container = document.createElement('div')
+    document.body.append(container)
+    root = createRoot(container)
+    store = createTestStore()
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  })
+
+  afterEach(async () => {
+    await act(async () => root.unmount())
+    container.remove()
+  })
+
+  it('does not execute protected workspace queries before authentication is initialized', async () => {
+    await act(async () => {
+      root.render(
+        <StrictMode>
+          <Provider store={store}>
+            <MemoryRouter initialEntries={['/dashboard']}>
+              <AppRoutes />
+            </MemoryRouter>
+          </Provider>
+        </StrictMode>,
+      )
+    })
+
+    expect(container.textContent).toContain('Loading...')
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
 

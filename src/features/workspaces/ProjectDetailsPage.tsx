@@ -22,7 +22,7 @@ function errorText(error: unknown) {
 
 function ProjectDetailsPage() {
   const { workspaceId = '', projectId = '' } = useParams()
-  const { data: currentUser } = useGetCurrentUserQuery()
+  const { currentData: currentUser } = useGetCurrentUserQuery()
   const { currentData: workspace } = useGetWorkspaceQuery(workspaceId)
   const { currentData: project, isLoading, isError } =
     useGetProjectQuery({ workspaceId, projectId })

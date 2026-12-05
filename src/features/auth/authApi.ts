@@ -49,6 +49,14 @@ export const authApi = baseApi.injectEndpoints({
           },
         }
       },
+      async onQueryStarted(_request, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled
+          dispatch(baseApi.util.resetApiState())
+        } catch {
+          return
+        }
+      },
     }),
     googleLoginExchange: build.mutation<AuthMutationResult, GoogleLoginExchangeRequest>({
       async queryFn(body, api, _extraOptions, baseQuery) {
@@ -73,6 +81,14 @@ export const authApi = baseApi.injectEndpoints({
             success: result.data.success,
             message: result.data.message,
           },
+        }
+      },
+      async onQueryStarted(_request, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled
+          dispatch(baseApi.util.resetApiState())
+        } catch {
+          return
         }
       },
     }),
@@ -126,14 +142,14 @@ export const authApi = baseApi.injectEndpoints({
         try {
           await queryFulfilled
           dispatch(setUnauthenticated())
-          dispatch(baseApi.util.resetApiState())
         } catch (error) {
           if (authFailureStatus(error) === 401) {
             dispatch(setUnauthenticated())
-            dispatch(baseApi.util.resetApiState())
           } else {
             dispatch(setRecoverableError())
           }
+        } finally {
+          dispatch(baseApi.util.resetApiState())
         }
       },
     }),
