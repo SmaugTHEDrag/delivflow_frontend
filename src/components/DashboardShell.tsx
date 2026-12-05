@@ -1,15 +1,23 @@
 import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom'
 import { Bell, FolderKanban, LayoutDashboard, LogOut, Settings, Users } from 'lucide-react'
 import { useListWorkspacesQuery } from '@/features/workspaces/workspaceApi'
-import { useLogoutMutation } from '@/features/auth/authApi'
+import { useGetCurrentUserQuery, useLogoutMutation } from '@/features/auth/authApi'
 
 function DashboardShell() {
   const { workspaceId, projectId } = useParams()
   const navigate = useNavigate()
-  const { data: workspaces } = useListWorkspacesQuery()
+  const { currentData: workspaces } = useListWorkspacesQuery()
+  const { currentData: currentUser } = useGetCurrentUserQuery()
   const [logout] = useLogoutMutation()
 
   const workspace = workspaces?.find((item) => item.id === workspaceId) ?? workspaces?.[0]
+  const fullName = [currentUser?.firstName, currentUser?.lastName]
+    .filter((name): name is string => Boolean(name?.trim()))
+    .join(' ')
+  const initials = [currentUser?.firstName, currentUser?.lastName]
+    .filter((name): name is string => Boolean(name?.trim()))
+    .map((name) => name.trim()[0]?.toUpperCase())
+    .join('')
 
   return (
     <div className="min-h-screen bg-[#f7f9fc] text-slate-900">
@@ -77,10 +85,53 @@ function DashboardShell() {
               {workspace?.name ?? 'DelivFlow'}
             </span>
           </div>
-          <button className="relative rounded-full p-2 text-slate-600 hover:bg-slate-100" aria-label="Notifications">
-            <Bell size={19} />
-            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full border-2 border-white bg-red-500" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button className="relative rounded-full p-2 text-slate-600 hover:bg-slate-100" aria-label="Notifications">
+              <Bell size={19} />
+              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full border-2 border-white bg-red-500" />
+            </button>
+            <details className="relative">
+              <summary
+                aria-label="Open user profile menu"
+                className="flex list-none cursor-pointer items-center gap-2 rounded-full p-1.5 text-left hover:bg-slate-100"
+              >
+                {currentUser?.avatarUrl ? (
+                  <img src={currentUser.avatarUrl} alt="" className="h-9 w-9 rounded-full object-cover" />
+                ) : (
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-700">
+                    {initials || '?'}
+                  </span>
+                )}
+                <span className="hidden max-w-36 truncate text-sm font-medium text-slate-700 sm:block">
+                  {fullName || currentUser?.username || 'My account'}
+                </span>
+              </summary>
+              <div className="absolute right-0 z-30 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
+                <div className="flex items-center gap-3 border-b border-slate-100 px-2 pb-3">
+                  {currentUser?.avatarUrl ? (
+                    <img src={currentUser.avatarUrl} alt="" className="h-10 w-10 rounded-full object-cover" />
+                  ) : (
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-700">
+                      {initials || '?'}
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-900">{fullName || 'Your profile'}</p>
+                    <p className="truncate text-xs text-slate-500">{currentUser?.email ?? ''}</p>
+                    <p className="truncate text-xs text-slate-500">
+                      {currentUser?.username ? `Username: ${currentUser.username}` : ''}
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  to="/profile"
+                  className="mt-2 block rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  My Profile
+                </Link>
+              </div>
+            </details>
+          </div>
         </header>
         <Outlet />
       </main>
