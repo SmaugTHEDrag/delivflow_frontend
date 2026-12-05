@@ -139,7 +139,7 @@ describe('login form integration', () => {
 
     const requests = fetchMock.mock.calls.map(([input]) => requestPath(input))
     expect(requests).toEqual(['/api/auth/login', '/api/me'])
-    expect(container.querySelector('[data-testid="location"]')?.textContent).toBe('/')
+    expect(container.querySelector('[data-testid="location"]')?.textContent).toBe('/dashboard')
     expect(store.getState().auth).toMatchObject({
       accessToken,
       expiresIn: 300,
@@ -292,7 +292,7 @@ describe('login form integration', () => {
     submitForm()
     await settle()
 
-    expect(container.querySelector('[data-testid="location"]')?.textContent).toBe('/')
+    expect(container.querySelector('[data-testid="location"]')?.textContent).toBe('/dashboard')
     expect(store.getState().auth.accessToken).toBe(accessToken)
     expect(store.getState().auth.status).toBe('authenticated')
   })

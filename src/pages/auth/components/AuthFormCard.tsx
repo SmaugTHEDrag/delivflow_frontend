@@ -283,7 +283,7 @@ function AuthFormCard({ mode }: AuthFormCardProps) {
           return
         }
       }
-      navigate('/')
+      navigate('/dashboard', { replace: true })
     } catch (error) {
       const loginError = getLoginError(error)
       setErrors((current) => ({ ...current, ...loginError.fields }))

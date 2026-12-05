@@ -61,7 +61,7 @@ function GoogleLoginCallbackPage() {
           setError('Your account could not be signed in. Please try again.')
           return
         }
-        navigate('/', { replace: true })
+        navigate('/dashboard', { replace: true })
       } catch {
         setError('Google sign-in could not be completed. Please try again.')
       }
