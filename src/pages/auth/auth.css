@@ -447,6 +447,119 @@
   gap: 9px;
 }
 
+.auth-register-card .auth-form-heading {
+  margin-bottom: 8px;
+}
+
+.auth-register-card .auth-form-heading h2 {
+  font-size: 26px;
+}
+
+.auth-register-card .auth-form-heading p {
+  margin-top: 5px;
+  font-size: 13px;
+}
+
+.auth-register-card .google-auth-button {
+  min-height: 42px;
+}
+
+.auth-register-card .auth-divider {
+  margin-block: 6px;
+}
+
+.auth-name-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.auth-register-card .auth-form {
+  gap: 7px;
+}
+
+.auth-register-card .auth-field {
+  gap: 4px;
+}
+
+.auth-register-card .auth-field > label {
+  font-size: 12px;
+}
+
+.auth-register-card .auth-input {
+  min-height: 42px;
+}
+
+.auth-register-card .auth-submit {
+  min-height: 46px;
+}
+
+.auth-register-card .auth-switch {
+  margin-top: 8px;
+}
+
+.auth-registration-success {
+  display: grid;
+  gap: 16px;
+  color: #3b4b7b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.auth-registration-success p {
+  margin: 0;
+}
+
+.auth-registration-success strong,
+.auth-verification-recovery strong {
+  color: #18234b;
+  overflow-wrap: anywhere;
+}
+
+.auth-success-link {
+  text-decoration: none;
+}
+
+.auth-verification-recovery {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #dce3f7;
+  border-radius: 8px;
+  background: #f7f8ff;
+}
+
+.auth-verification-recovery > p {
+  margin: 0;
+  color: #485b8b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.auth-resend-button {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  color: #1456ed;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  text-align: left;
+}
+
+.auth-resend-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.auth-resend-button:focus-visible {
+  border-radius: 2px;
+  outline: 3px solid rgb(40 97 244 / 32%);
+  outline-offset: 3px;
+}
+
 .auth-field {
   display: grid;
   gap: 5px;
@@ -814,6 +927,10 @@
     gap: 12px;
   }
 
+  .auth-register-card .auth-form {
+    gap: 7px;
+  }
+
   .auth-footer {
     width: calc(100% - 32px);
     min-height: 60px;
@@ -830,6 +947,12 @@
 
   .auth-footer-nav {
     gap: 15px;
+  }
+}
+
+@media (max-width: 520px) {
+  .auth-name-row {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
