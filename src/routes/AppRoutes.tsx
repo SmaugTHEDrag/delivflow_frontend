@@ -4,14 +4,76 @@ import LoginPage from '@/pages/auth/LoginPage'
 import RegisterPage from '@/pages/auth/RegisterPage'
 import GoogleLoginCallbackPage from '@/pages/auth/GoogleLoginCallbackPage'
 import NotFoundPage from '@/pages/NotFoundPage'
+import DashboardShell from '@/components/DashboardShell'
+import WorkspaceMembersPage from '@/features/workspaces/WorkspaceMembersPage'
+import ProjectMembersPage from '@/features/workspaces/ProjectMembersPage'
+import DashboardPage from '@/features/workspaces/DashboardPage'
+import WorkspaceOverviewPage from '@/features/workspaces/WorkspaceOverviewPage'
+import WorkspaceSettingsPage from '@/features/workspaces/WorkspaceSettingsPage'
+import ProjectDetailsPage from '@/features/workspaces/ProjectDetailsPage'
+import ProjectOverviewPage from '@/features/workspaces/ProjectOverviewPage'
+import { useAppSelector } from '@/app/hooks'
+import { Link, Navigate, useLocation } from 'react-router-dom'
+import { useAuthBootstrap } from '@/features/auth/authBootstrapContext'
+
+function ProtectedRoute() {
+  const status = useAppSelector((state) => state.auth.status)
+  const location = useLocation()
+  const { retrySession, isRestoring } = useAuthBootstrap()
+  if (status === 'initializing') {
+    return <main className="flex min-h-screen items-center justify-center text-sm text-slate-500">Loading...</main>
+  }
+  if (status === 'recoverable-error') {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
+        <p className="text-sm text-slate-600">
+          DelivFlow could not verify your session. Your sign-in has not been cleared.
+        </p>
+        <button
+          type="button"
+          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+          disabled={isRestoring}
+          onClick={retrySession}
+        >
+          {isRestoring ? 'Checking session...' : 'Try again'}
+        </button>
+        <Link className="text-sm font-medium text-blue-700 hover:underline" to="/login">
+          Sign in with another account
+        </Link>
+      </main>
+    )
+  }
+  if (status !== 'authenticated') {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  }
+  return <DashboardShell />
+}
+
+function PublicHomeRoute() {
+  const status = useAppSelector((state) => state.auth.status)
+  if (status === 'authenticated') {
+    return <Navigate to="/dashboard" replace />
+  }
+  return <LandingPage />
+}
 
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<LandingPage />} />
+      <Route path="/" element={<PublicHomeRoute />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/auth/google/callback" element={<GoogleLoginCallbackPage />} />
+      <Route element={<ProtectedRoute />}>
+        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/workspaces/:workspaceId" element={<WorkspaceOverviewPage />} />
+        <Route path="/workspaces/:workspaceId/projects" element={<WorkspaceOverviewPage />} />
+        <Route path="/workspaces/:workspaceId/members" element={<WorkspaceMembersPage />} />
+        <Route path="/workspaces/:workspaceId/settings" element={<WorkspaceSettingsPage />} />
+        <Route path="/workspaces/:workspaceId/projects/:projectId" element={<ProjectDetailsPage />} />
+        <Route path="/workspaces/:workspaceId/projects/:projectId/overview" element={<ProjectOverviewPage />} />
+        <Route path="/workspaces/:workspaceId/projects/:projectId/members" element={<ProjectMembersPage />} />
+      </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )
