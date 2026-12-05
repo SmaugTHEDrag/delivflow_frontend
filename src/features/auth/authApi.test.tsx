@@ -126,6 +126,27 @@ describe('auth API base query', () => {
     )
   })
 
+  it('exchanges the Google authorization code through the backend and stores only the access token', async () => {
+    const store = createTestStore()
+    fetchMock.mockResolvedValueOnce(jsonResponse(accessToken('google-access')))
+
+    await store.dispatch(authApi.endpoints.googleLoginExchange.initiate({
+      code: 'one-time-code',
+      codeVerifier: 'a'.repeat(43),
+      nonce: 'random-nonce-value',
+    })).unwrap()
+
+    const request = requestAt(0)
+    expect(new URL(request.url).pathname).toBe('/api/auth/google/exchange')
+    expect(request.method).toBe('POST')
+    expect(await request.json()).toEqual({
+      code: 'one-time-code',
+      codeVerifier: 'a'.repeat(43),
+      nonce: 'random-nonce-value',
+    })
+    expect(store.getState().auth.accessToken).toBe('google-access')
+  })
+
   it('shares one refresh across concurrent 401 responses and retries both requests', async () => {
     const protectedApi = baseApi.injectEndpoints({
       endpoints: (build) => ({

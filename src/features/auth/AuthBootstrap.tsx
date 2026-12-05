@@ -24,6 +24,7 @@ function AuthBootstrap({ children }: AuthBootstrapProps) {
   const started = useRef(false)
 
   useEffect(() => {
+    if (window.location.pathname === '/auth/google/callback') return
     if (started.current) return
     started.current = true
     dispatch(setCsrf(null))

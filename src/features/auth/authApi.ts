@@ -3,6 +3,7 @@ import type {
   AuthMutationResult,
   AuthResponse,
   CsrfResponse,
+  GoogleLoginExchangeRequest,
   LoginRequest,
   RegisterRequest,
   UserProfile,
@@ -37,6 +38,32 @@ export const authApi = baseApi.injectEndpoints({
             error: {
               status: 'CUSTOM_ERROR',
               error: 'The login response did not contain a valid access token.',
+            },
+          }
+        }
+        api.dispatch(setAccessToken(result.data.data))
+        return {
+          data: {
+            success: result.data.success,
+            message: result.data.message,
+          },
+        }
+      },
+    }),
+    googleLoginExchange: build.mutation<AuthMutationResult, GoogleLoginExchangeRequest>({
+      async queryFn(body, api, _extraOptions, baseQuery) {
+        const result = await baseQuery({
+          url: '/api/auth/google/exchange',
+          method: 'POST',
+          body,
+        })
+        if (result.error) return { error: result.error }
+        if (!isAuthTokenResponse(result.data)) {
+          api.dispatch(setRecoverableError())
+          return {
+            error: {
+              status: 'CUSTOM_ERROR',
+              error: 'Google sign-in response did not contain a valid access token.',
             },
           }
         }
@@ -129,6 +156,7 @@ export const authApi = baseApi.injectEndpoints({
 
 export const {
   useLoginMutation,
+  useGoogleLoginExchangeMutation,
   useRegisterMutation,
   useRefreshMutation,
   useLogoutMutation,

@@ -3,6 +3,12 @@ export interface LoginRequest {
   password: string
 }
 
+export interface GoogleLoginExchangeRequest {
+  code: string
+  codeVerifier: string
+  nonce: string
+}
+
 export interface RegisterRequest {
   username: string
   firstName: string

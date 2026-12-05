@@ -1,3 +1,7 @@
+import { LoaderCircle } from 'lucide-react'
+import { useState } from 'react'
+import { beginGoogleLogin } from '@/features/auth/googleLogin'
+
 function GoogleMark() {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -14,11 +18,39 @@ interface GoogleAuthButtonProps {
 }
 
 function GoogleAuthButton({ mode }: GoogleAuthButtonProps) {
+  const [isStarting, setIsStarting] = useState(false)
+  const [error, setError] = useState('')
+
+  const handleClick = async () => {
+    if (isStarting) return
+    setIsStarting(true)
+    setError('')
+    try {
+      await beginGoogleLogin()
+    } catch {
+      setIsStarting(false)
+      setError('Google sign-in is unavailable. Please try again later.')
+    }
+  }
+
   return (
-    <button className="google-auth-button" type="button">
-      <GoogleMark />
-      {mode === 'login' ? 'Continue with Google' : 'Sign up with Google'}
-    </button>
+    <>
+      <button
+        aria-busy={isStarting}
+        className="google-auth-button"
+        disabled={isStarting}
+        onClick={() => void handleClick()}
+        type="button"
+      >
+        {isStarting ? <LoaderCircle aria-hidden="true" className="google-auth-spinner" /> : <GoogleMark />}
+        {isStarting
+          ? 'Connecting to Google…'
+          : mode === 'login'
+            ? 'Continue with Google'
+            : 'Sign up with Google'}
+      </button>
+      {error && <p className="auth-feedback" role="alert">{error}</p>}
+    </>
   )
 }
 

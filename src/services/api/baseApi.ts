@@ -30,6 +30,7 @@ type BaseQueryResult = QueryReturnValue<
 
 const excludedAuthPaths = new Set([
   '/api/auth/login',
+  '/api/auth/google/exchange',
   '/api/auth/register',
   '/api/auth/refresh',
   '/api/auth/logout',
