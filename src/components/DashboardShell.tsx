@@ -14,7 +14,10 @@ function DashboardShell() {
   )
   const [logout, { isLoading: isLoggingOut }] = useLogoutMutation()
 
-  const workspace = workspaces?.find((item) => item.id === workspaceId) ?? workspaces?.[0]
+  const workspace = workspaceId
+    ? workspaces?.find((item) => item.id === workspaceId)
+    : workspaces?.[0]
+  const homePath = workspace?.id ? `/workspaces/${workspace.id}` : '/dashboard'
   const fullName = [currentUser?.firstName, currentUser?.lastName]
     .filter((name): name is string => Boolean(name?.trim()))
     .join(' ')
@@ -62,11 +65,11 @@ function DashboardShell() {
           </select>
         </label>
 
-        <nav className="mt-7 space-y-1">
-          <NavItem to="/dashboard" icon={<LayoutDashboard size={18} />} label="Home" />
+        <nav className="mt-7 space-y-1.5">
+          <NavItem to={homePath} icon={<LayoutDashboard size={18} />} label="Home" />
           {workspace && (
             <>
-              <NavItem to={`/workspaces/${workspace.id}`} icon={<LayoutDashboard size={18} />} label="Overview" />
+              <NavItem to={`/workspaces/${workspace.id}/overview`} icon={<LayoutDashboard size={18} />} label="Overview" />
               <NavItem to={`/workspaces/${workspace.id}/projects`} icon={<FolderKanban size={18} />} label="Projects" />
               <NavItem to={`/workspaces/${workspace.id}/members`} icon={<Users size={18} />} label="Workspace members" />
               <NavItem to={`/workspaces/${workspace.id}/settings`} icon={<Settings size={18} />} label="Settings" />

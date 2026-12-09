@@ -12,6 +12,7 @@ import WorkspaceOverviewPage from '@/features/workspaces/WorkspaceOverviewPage'
 import WorkspaceSettingsPage from '@/features/workspaces/WorkspaceSettingsPage'
 import ProjectDetailsPage from '@/features/workspaces/ProjectDetailsPage'
 import ProjectOverviewPage from '@/features/workspaces/ProjectOverviewPage'
+import WorkspaceProjectsPage from '@/features/workspaces/WorkspaceProjectsPage'
 import MyProfilePage from '@/pages/profile/MyProfilePage'
 import { useAppSelector } from '@/app/hooks'
 import { Link, Navigate, useLocation } from 'react-router-dom'
@@ -66,10 +67,12 @@ function AppRoutes() {
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/auth/google/callback" element={<GoogleLoginCallbackPage />} />
       <Route element={<ProtectedRoute />}>
-        <Route path="/profile" element={<MyProfilePage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/workspaces/:workspaceId" element={<WorkspaceOverviewPage />} />
-        <Route path="/workspaces/:workspaceId/projects" element={<WorkspaceOverviewPage />} />
+        <Route path="/dashboard/:workspaceId" element={<DashboardPage />} />
+        <Route path="/profile" element={<MyProfilePage />} />
+        <Route path="/workspaces/:workspaceId" element={<DashboardPage />} />
+        <Route path="/workspaces/:workspaceId/overview" element={<WorkspaceOverviewPage />} />
+        <Route path="/workspaces/:workspaceId/projects" element={<WorkspaceProjectsPage />} />
         <Route path="/workspaces/:workspaceId/members" element={<WorkspaceMembersPage />} />
         <Route path="/workspaces/:workspaceId/settings" element={<WorkspaceSettingsPage />} />
         <Route path="/workspaces/:workspaceId/projects/:projectId" element={<ProjectDetailsPage />} />
