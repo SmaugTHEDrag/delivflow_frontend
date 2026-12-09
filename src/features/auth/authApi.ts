@@ -6,6 +6,7 @@ import type {
   GoogleLoginExchangeRequest,
   LoginRequest,
   RegisterRequest,
+  UpdateMyProfileRequest,
   UserProfile,
 } from './authTypes'
 import { isAuthTokenResponse } from './authTypes'
@@ -211,6 +212,14 @@ export const authApi = baseApi.injectEndpoints({
         params: { email },
       }),
     }),
+    updateMyProfile: build.mutation<UserProfile, UpdateMyProfileRequest>({
+      query: (body) => ({
+        url: '/api/me',
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: ['CurrentUser'],
+    }),
     getCsrf: build.query<CsrfResponse, void>({
       query: () => '/api/auth/csrf',
     }),
@@ -228,6 +237,7 @@ export const {
   useRefreshMutation,
   useLogoutMutation,
   useResendVerificationMutation,
+  useUpdateMyProfileMutation,
   useGetCsrfQuery,
   useGetCurrentUserQuery,
 } = authApi
