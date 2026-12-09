@@ -64,22 +64,12 @@
   text-decoration: none;
 }
 
-.auth-logo-mark {
+.auth-logo-image {
   display: inline-flex;
-  width: 25px;
-  height: 29px;
-  align-items: center;
-  justify-content: center;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-  background: #2861f4;
-}
-
-.auth-logo-mark span {
-  width: 10px;
-  height: 12px;
-  margin-left: -5px;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-  background: white;
+  width: 145px;
+  height: auto;
+  flex: none;
+  object-fit: contain;
 }
 
 .auth-back-link {
@@ -783,9 +773,8 @@
   font-size: 16px;
 }
 
-.auth-footer-brand .auth-logo-mark {
-  width: 18px;
-  height: 21px;
+.auth-footer-brand .auth-logo-image {
+  width: 100px;
 }
 
 .auth-footer-divider {
