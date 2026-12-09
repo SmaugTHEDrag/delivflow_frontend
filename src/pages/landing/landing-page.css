@@ -43,25 +43,21 @@
   white-space: nowrap;
 }
 
-.brand-mark,
+.brand-logo,
 .dashboard-logo {
-  position: relative;
   display: inline-flex;
-  width: 23px;
-  height: 27px;
-  align-items: center;
-  justify-content: center;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-  background: #2861f4;
+  flex: none;
+  object-fit: contain;
 }
 
-.brand-mark span,
-.dashboard-logo span {
-  width: 9px;
-  height: 11px;
-  margin-left: -5px;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-  background: white;
+.brand-logo {
+  width: 140px;
+  height: auto;
+}
+
+.dashboard-logo {
+  width: 58px;
+  height: auto;
 }
 
 .navbar-links {
@@ -275,8 +271,8 @@
 }
 
 .dashboard-logo {
-  width: 20px;
-  height: 23px;
+  width: 58px;
+  height: auto;
   margin: 0 0 9px 10px;
 }
 
@@ -980,9 +976,8 @@
   font-size: 17px;
 }
 
-.footer-brand .brand-mark {
-  width: 19px;
-  height: 22px;
+.footer-brand .brand-logo {
+  width: 110px;
 }
 
 .footer-divider {

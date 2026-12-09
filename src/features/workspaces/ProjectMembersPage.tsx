@@ -4,7 +4,11 @@ import { Plus } from 'lucide-react'
 import { useGetCurrentUserQuery } from '@/features/auth/authApi'
 import MemberDialog from './MemberDialog'
 import MemberList from './MemberList'
-import type { Member } from './workspaceTypes'
+import {
+  PROJECT_ROLE_OPTIONS,
+  type Member,
+  type ProjectRole,
+} from './workspaceTypes'
 import {
   useAssignProjectMemberMutation,
   useGetWorkspaceQuery,
@@ -80,14 +84,15 @@ function ProjectMembersPage() {
           members={projectMembers}
           canManage={canManage}
           busy={updateState.isLoading || removeState.isLoading}
-          roleOptions={['ADMIN', 'MEMBER', 'CLIENT', 'AGENCY_OWNER', 'AGENCY_MEMBER']}
+          roleScope="project"
+          roleOptions={PROJECT_ROLE_OPTIONS}
           onRoleChange={(member: Member, role) => {
             updateState.reset()
             void updateRole({
               workspaceId,
               projectId,
               userId: member.userId,
-              role: role as 'ADMIN' | 'MEMBER' | 'CLIENT' | 'AGENCY_OWNER' | 'AGENCY_MEMBER',
+              role: role as ProjectRole,
             })
           }}
           onRemove={(member) => {
@@ -103,13 +108,7 @@ function ProjectMembersPage() {
         title="Assign workspace member"
         submitLabel="Assign member"
         memberOptions={availableMembers}
-        roleOptions={[
-          { value: 'MEMBER', label: 'Member' },
-          { value: 'ADMIN', label: 'Admin' },
-          { value: 'CLIENT', label: 'Client' },
-          { value: 'AGENCY_OWNER', label: 'Legacy Agency Owner' },
-          { value: 'AGENCY_MEMBER', label: 'Legacy Agency Member' },
-        ]}
+        roleOptions={PROJECT_ROLE_OPTIONS}
         busy={assignState.isLoading}
         error={assignState.isError ? errorMessage(assignState.error) : undefined}
         onClose={() => setOpen(false)}
@@ -118,7 +117,7 @@ function ProjectMembersPage() {
             workspaceId,
             projectId,
             userId: value.userId ?? '',
-            role: value.role as 'ADMIN' | 'MEMBER' | 'CLIENT' | 'AGENCY_OWNER' | 'AGENCY_MEMBER',
+            role: value.role as ProjectRole,
           }).unwrap().then(() => setOpen(false)).catch(() => undefined)
         }}
       />}

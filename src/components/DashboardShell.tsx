@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom'
-import { Bell, FolderKanban, LayoutDashboard, LogOut, Settings, Users } from 'lucide-react'
+import { Bell, FolderKanban, LayoutDashboard, LogOut, Settings, UserRound, Users } from 'lucide-react'
 import { useGetProjectQuery, useListWorkspacesQuery } from '@/features/workspaces/workspaceApi'
 import { useGetCurrentUserQuery, useLogoutMutation } from '@/features/auth/authApi'
 
@@ -14,7 +14,10 @@ function DashboardShell() {
   )
   const [logout, { isLoading: isLoggingOut }] = useLogoutMutation()
 
-  const workspace = workspaces?.find((item) => item.id === workspaceId) ?? workspaces?.[0]
+  const workspace = workspaceId
+    ? workspaces?.find((item) => item.id === workspaceId)
+    : workspaces?.[0]
+  const homePath = workspace?.id ? `/workspaces/${workspace.id}` : '/dashboard'
   const fullName = [currentUser?.firstName, currentUser?.lastName]
     .filter((name): name is string => Boolean(name?.trim()))
     .join(' ')
@@ -32,13 +35,10 @@ function DashboardShell() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f9fc] text-slate-900">
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 border-r border-slate-200/80 bg-white px-5 py-6 md:flex md:flex-col">
-        <Link to="/dashboard" className="flex items-center gap-2 px-2 text-xl font-bold text-slate-900">
-          <span className="flex h-9 w-9 items-center rounded-lg bg-blue-600 text-white">
-            <span className="mx-auto text-sm">D</span>
-          </span>
-          DelivFlow
+    <div className="min-h-screen bg-[#F5F8FC] text-[#172033]">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 border-r border-[#E7EDF5] bg-white px-5 py-6 md:flex md:flex-col">
+        <Link to={homePath} className="flex items-center px-2">
+          <img src="/logo_in_UI.webp" alt="DelivFlow" className="h-auto w-40 max-w-full object-contain object-left" />
         </Link>
 
         <label className="mt-8 flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
@@ -62,16 +62,17 @@ function DashboardShell() {
           </select>
         </label>
 
-        <nav className="mt-7 space-y-1">
-          <NavItem to="/dashboard" icon={<LayoutDashboard size={18} />} label="Home" />
+        <nav className="mt-7 space-y-1.5">
+          <NavItem to={homePath} icon={<LayoutDashboard size={18} />} label="Home" />
           {workspace && (
             <>
-              <NavItem to={`/workspaces/${workspace.id}`} icon={<LayoutDashboard size={18} />} label="Overview" />
+              <NavItem to={`/workspaces/${workspace.id}/overview`} icon={<LayoutDashboard size={18} />} label="Overview" />
               <NavItem to={`/workspaces/${workspace.id}/projects`} icon={<FolderKanban size={18} />} label="Projects" />
               <NavItem to={`/workspaces/${workspace.id}/members`} icon={<Users size={18} />} label="Workspace members" />
               <NavItem to={`/workspaces/${workspace.id}/settings`} icon={<Settings size={18} />} label="Settings" />
             </>
           )}
+          <NavItem to="/profile" icon={<UserRound size={18} />} label="My Profile" />
         </nav>
 
         <button
@@ -86,8 +87,8 @@ function DashboardShell() {
       </aside>
 
       <main className="md:pl-64">
-        <header className="flex h-16 items-center justify-between border-b border-slate-200/80 bg-white px-5 md:px-8">
-          <div>
+        <header className="flex h-16 items-center justify-between border-b border-[#E7EDF5] bg-white px-5 md:px-8">
+          <div className="flex min-w-0 items-center">
             <span className="text-sm font-semibold text-slate-800">
               {workspace?.name ?? 'DelivFlow'}
             </span>
@@ -179,8 +180,8 @@ function NavItem({
       to={to}
       end={end}
       className={({ isActive }) =>
-        `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium ${
-          isActive ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-100'
+        `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150 ${
+          isActive ? 'bg-[#EFF6FF] text-[#2563EB]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
         }`
       }
     >
