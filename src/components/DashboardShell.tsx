@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom'
-import { Bell, FolderKanban, LayoutDashboard, LogOut, Settings, Users } from 'lucide-react'
+import { Bell, FolderKanban, LayoutDashboard, LogOut, Settings, UserRound, Users } from 'lucide-react'
 import { useGetProjectQuery, useListWorkspacesQuery } from '@/features/workspaces/workspaceApi'
 import { useGetCurrentUserQuery, useLogoutMutation } from '@/features/auth/authApi'
 
@@ -72,6 +72,7 @@ function DashboardShell() {
               <NavItem to={`/workspaces/${workspace.id}/settings`} icon={<Settings size={18} />} label="Settings" />
             </>
           )}
+          <NavItem to="/profile" icon={<UserRound size={18} />} label="My Profile" />
         </nav>
 
         <button
