@@ -3,7 +3,11 @@ import { useParams } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import MemberDialog from './MemberDialog'
 import MemberList from './MemberList'
-import type { Member } from './workspaceTypes'
+import {
+  WORKSPACE_ROLE_OPTIONS,
+  type Member,
+  type WorkspaceRole,
+} from './workspaceTypes'
 import {
   useAddWorkspaceMemberMutation,
   useGetWorkspaceQuery,
@@ -63,14 +67,15 @@ function WorkspaceMembersPage() {
           members={members}
           canManage={canManage}
           busy={updateState.isLoading || removeState.isLoading}
-          roleOptions={['ADMIN', 'MEMBER']}
+          roleScope="workspace"
+          roleOptions={WORKSPACE_ROLE_OPTIONS}
           onRoleChange={(member: Member, role) => {
             if (member.role !== 'OWNER') {
               updateState.reset()
               void updateRole({
                 workspaceId,
                 userId: member.userId,
-                role: role as 'ADMIN' | 'MEMBER',
+                role: role as WorkspaceRole,
               })
             }
           }}
@@ -86,10 +91,7 @@ function WorkspaceMembersPage() {
         open={open}
         title="Add workspace member"
         submitLabel="Add member"
-        roleOptions={[
-          { value: 'MEMBER', label: 'Member' },
-          { value: 'ADMIN', label: 'Admin' },
-        ]}
+        roleOptions={WORKSPACE_ROLE_OPTIONS}
         busy={addState.isLoading}
         error={addState.isError ? errorMessage(addState.error) : undefined}
         onClose={() => setOpen(false)}
@@ -97,7 +99,7 @@ function WorkspaceMembersPage() {
           void addMember({
             workspaceId,
             email: value.email ?? '',
-            role: value.role as 'ADMIN' | 'MEMBER',
+            role: value.role as WorkspaceRole,
           }).unwrap().then(() => setOpen(false)).catch(() => undefined)
         }}
       />}

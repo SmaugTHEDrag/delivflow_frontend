@@ -1,5 +1,5 @@
 import { MoreVertical } from 'lucide-react'
-import type { Member } from './workspaceTypes'
+import { PROJECT_ROLE_LABELS, WORKSPACE_ROLE_LABELS, type Member } from './workspaceTypes'
 
 interface MemberListProps {
   title: string
@@ -7,18 +7,17 @@ interface MemberListProps {
   members: Member[]
   canManage: boolean
   busy?: boolean
+  roleScope: 'workspace' | 'project'
   onRoleChange: (member: Member, role: string) => void
   onRemove: (member: Member) => void
-  roleOptions: string[]
+  roleOptions: { value: string; label: string }[]
 }
 
-function roleLabel(role: string) {
-  if (role === 'AGENCY_OWNER') return 'Project Admin'
-  if (role === 'AGENCY_MEMBER') return 'Member'
-  if (role === 'ADMIN') return 'Admin'
-  if (role === 'OWNER') return 'Owner'
-  if (role === 'CLIENT') return 'Client'
-  return 'Member'
+function roleLabel(role: string, scope: MemberListProps['roleScope']) {
+  const labels: Partial<Record<string, string>> = scope === 'project'
+    ? PROJECT_ROLE_LABELS
+    : WORKSPACE_ROLE_LABELS
+  return labels[role] ?? role
 }
 
 function MemberList({
@@ -27,6 +26,7 @@ function MemberList({
   members,
   canManage,
   busy = false,
+  roleScope,
   onRoleChange,
   onRemove,
   roleOptions,
@@ -68,7 +68,7 @@ function MemberList({
                 <p className="truncate text-sm font-semibold text-slate-900">{member.fullName}</p>
                 <p className="truncate text-xs text-slate-500">{member.email}</p>
                 <span className="mt-1 inline-block rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
-                  {roleLabel(member.role)}
+                  {roleLabel(member.role, roleScope)}
                 </span>
               </div>
               {canManage && (
@@ -78,15 +78,17 @@ function MemberList({
                       <MoreVertical size={17} />
                     </summary>
                     <div className="absolute right-0 z-10 mt-1 w-40 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
-                      {member.role !== 'OWNER' && roleOptions.map((role) => (
+                      {member.role !== 'OWNER' && roleOptions
+                        .filter((option) => option.value !== member.role)
+                        .map((option) => (
                         <button
-                          key={role}
+                          key={option.value}
                           type="button"
-                          onClick={() => onRoleChange(member, role)}
-                          disabled={busy || member.role === role}
+                          onClick={() => onRoleChange(member, option.value)}
+                          disabled={busy}
                           className="block w-full rounded-md px-3 py-2 text-left text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-40"
                         >
-                          Set as {roleLabel(role)}
+                          Set as {option.label}
                         </button>
                       ))}
                       {member.role !== 'OWNER' && (
