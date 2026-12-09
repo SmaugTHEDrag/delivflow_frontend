@@ -74,6 +74,100 @@ describe('DashboardPage', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the selected workspace when navigating from a workspace page to Home', async () => {
+    const store = createStore()
+    store.dispatch(setAccessToken({ accessToken: 'access-current', expiresIn: 300 }))
+    const workspaces = [
+      {
+        id: 'workspace-a',
+        name: 'Workspace A',
+        slug: 'workspace-a',
+        ownerUserId: 'user-a',
+        currentUserRole: 'OWNER',
+        createdAt: '2026-12-05T00:00:00Z',
+        updatedAt: '2026-12-05T00:00:00Z',
+      },
+      {
+        id: 'workspace-b',
+        name: 'Workspace B',
+        slug: 'workspace-b',
+        ownerUserId: 'user-a',
+        currentUserRole: 'OWNER',
+        createdAt: '2026-12-05T00:00:00Z',
+        updatedAt: '2026-12-05T00:00:00Z',
+      },
+    ]
+    const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+      const request = input instanceof Request
+        ? input
+        : new Request(input as RequestInfo, init)
+      const path = new URL(request.url).pathname
+      if (path === '/api/workspaces') return jsonResponse(workspaces)
+      if (path === '/api/workspaces/workspace-b/projects') return jsonResponse([])
+      if (path === '/api/me') {
+        return jsonResponse({
+          sub: 'subject-1',
+          username: 'alex',
+          email: 'alex@example.com',
+          emailVerified: true,
+          name: 'Alex Example',
+          firstName: 'Alex',
+          lastName: 'Example',
+          avatarUrl: null,
+        })
+      }
+      return jsonResponse([])
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await act(async () => {
+      root.render(
+        <Provider store={store}>
+          <MemoryRouter initialEntries={['/workspaces/workspace-a']}>
+            <Routes>
+              <Route element={<DashboardShell />}>
+                <Route path="/workspaces/:workspaceId" element={<DashboardPage />} />
+              </Route>
+            </Routes>
+          </MemoryRouter>
+        </Provider>,
+      )
+    })
+    for (let attempt = 0; attempt < 10 && container.querySelector('select')?.value !== 'workspace-a'; attempt += 1) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 10))
+      })
+    }
+
+    const selector = container.querySelector('select')
+    expect(selector?.value).toBe('workspace-a')
+    await act(async () => {
+      if (!selector) throw new Error('Workspace selector was not rendered')
+      selector.value = 'workspace-b'
+      selector.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+
+    const homeLink = Array.from(container.querySelectorAll('a'))
+      .find((link) => link.textContent?.includes('Home'))
+    expect(homeLink?.getAttribute('href')).toBe('/workspaces/workspace-b')
+
+    for (let attempt = 0; attempt < 10 && !container.textContent?.includes('Projects available in Workspace B'); attempt += 1) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 10))
+      })
+    }
+    expect(container.textContent).toContain('Projects available in Workspace B')
+    expect(container.textContent).toContain('Workspace home')
+    expect(container.querySelector('select')?.value).toBe('workspace-b')
+    const selectedWorkspaceButton = Array.from(container.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'Workspace B')
+    expect(selectedWorkspaceButton?.getAttribute('aria-pressed')).toBe('true')
+    expect(fetchMock.mock.calls.some(([input]) => {
+      const requestUrl = input instanceof Request ? input.url : String(input)
+      return new URL(requestUrl).pathname === '/api/workspaces/workspace-b/projects'
+    })).toBe(true)
+  })
+
   it('does not render the previous account workspace while the new account query is pending', async () => {
     const store = createStore()
     let resolveWorkspaceB: ((response: Response) => void) | undefined
