@@ -82,7 +82,9 @@ describe('DashboardShell profile menu', () => {
       })
     }
 
-    const profileMenu = container.querySelector('details')
+    const profileMenu = Array.from(container.querySelectorAll('details')).find((details) =>
+      details.querySelector('summary[aria-label="Open user profile menu"]'),
+    )
     expect(profileMenu?.textContent).toContain('Alex Example')
     expect(profileMenu?.textContent).toContain('alex@example.com')
     expect(profileMenu?.textContent).toContain('Username: alex')
