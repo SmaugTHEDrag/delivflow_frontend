@@ -2,6 +2,12 @@ import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom'
 import { Bell, FolderKanban, LayoutDashboard, LogOut, Settings, UserRound, Users } from 'lucide-react'
 import { useGetProjectQuery, useListWorkspacesQuery } from '@/features/workspaces/workspaceApi'
 import { useGetCurrentUserQuery, useLogoutMutation } from '@/features/auth/authApi'
+import {
+  useGetUnreadNotificationsQuery,
+  useListNotificationsQuery,
+  useMarkAllNotificationsReadMutation,
+  useMarkNotificationReadMutation,
+} from '@/features/workspaces/deliverableApi'
 
 function DashboardShell() {
   const { workspaceId, projectId } = useParams()
@@ -13,6 +19,10 @@ function DashboardShell() {
     { skip: !workspaceId || !projectId },
   )
   const [logout, { isLoading: isLoggingOut }] = useLogoutMutation()
+  const { data: notificationSummary } = useGetUnreadNotificationsQuery(undefined, { pollingInterval: 30000 })
+  const { data: notifications = [] } = useListNotificationsQuery(undefined, { pollingInterval: 30000 })
+  const [markRead] = useMarkNotificationReadMutation()
+  const [markAllRead] = useMarkAllNotificationsReadMutation()
 
   const workspace = workspaceId
     ? workspaces?.find((item) => item.id === workspaceId)
@@ -94,10 +104,48 @@ function DashboardShell() {
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <button className="relative rounded-full p-2 text-slate-600 hover:bg-slate-100" aria-label="Notifications">
-              <Bell size={19} />
-              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full border-2 border-white bg-red-500" />
-            </button>
+            <details className="relative">
+              <summary aria-label="Notifications" className="relative list-none cursor-pointer rounded-full p-2 text-slate-600 hover:bg-slate-100">
+                <Bell size={19} />
+                {(notificationSummary?.unreadCount ?? 0) > 0 && (
+                  <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+                    {notificationSummary?.unreadCount}
+                  </span>
+                )}
+              </summary>
+              <div className="absolute right-0 z-40 mt-2 w-80 rounded-xl border border-slate-200 bg-white shadow-lg">
+                <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                  <p className="text-sm font-semibold text-slate-900">Notifications</p>
+                  <button type="button" onClick={() => void markAllRead()} className="text-xs font-medium text-blue-700 hover:underline">
+                    Mark all read
+                  </button>
+                </div>
+                <div className="max-h-96 overflow-y-auto p-2">
+                  {notifications.length === 0 ? (
+                    <p className="px-3 py-5 text-center text-sm text-slate-500">No notifications</p>
+                  ) : notifications.map((notification) => (
+                    <button
+                      key={notification.id}
+                      type="button"
+                      onClick={() => {
+                        void markRead(notification.id)
+                        if (notification.workspaceId && notification.projectId) {
+                          navigate(`/workspaces/${notification.workspaceId}/projects/${notification.projectId}/deliverables`)
+                        } else if (workspaceId && projectId) {
+                          navigate(`/workspaces/${workspaceId}/projects/${projectId}/deliverables`)
+                        } else {
+                          navigate('/dashboard')
+                        }
+                      }}
+                      className={`block w-full rounded-lg px-3 py-2.5 text-left ${notification.unread ? 'bg-blue-50' : 'hover:bg-slate-50'}`}
+                    >
+                      <p className="text-sm font-semibold text-slate-800">{notification.title}</p>
+                      {notification.body && <p className="mt-1 text-xs text-slate-600">{notification.body}</p>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </details>
             <details className="relative">
               <summary
                 aria-label="Open user profile menu"
@@ -153,6 +201,8 @@ function DashboardShell() {
             <h1 className="mt-1 text-xl font-semibold text-slate-900">{project.name}</h1>
             <nav aria-label="Project navigation" className="mt-3 flex gap-5 overflow-x-auto">
               <ProjectTab to={`/workspaces/${workspaceId}/projects/${projectId}/overview`} label="Overview" />
+              <ProjectTab to={`/workspaces/${workspaceId}/projects/${projectId}/deliverables`} label="Deliverables" />
+              <ProjectTab to={`/workspaces/${workspaceId}/projects/${projectId}/activity`} label="Activity" />
               <ProjectTab to={`/workspaces/${workspaceId}/projects/${projectId}/members`} label="Members" />
               <ProjectTab to={`/workspaces/${workspaceId}/projects/${projectId}`} label="Details" />
             </nav>
