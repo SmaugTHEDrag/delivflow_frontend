@@ -1,0 +1,154 @@
+import { baseApi } from '@/services/api/baseApi'
+import type {
+  Activity,
+  Comment,
+  Deliverable,
+  Notification,
+} from './deliverableTypes'
+
+export const deliverableApi = baseApi.injectEndpoints({
+  endpoints: (build) => ({
+    listDeliverables: build.query<
+      Deliverable[],
+      { workspaceId: string; projectId: string }
+    >({
+      query: ({ workspaceId, projectId }) =>
+        `/api/workspaces/${workspaceId}/projects/${projectId}/deliverables`,
+      providesTags: (_result, _error, { projectId }) =>
+        [{ type: 'Deliverable', id: projectId }],
+    }),
+    createDeliverable: build.mutation<
+      Deliverable,
+      {
+        workspaceId: string
+        projectId: string
+        title: string
+        description: string
+        resourceUrl?: string
+      }
+    >({
+      query: ({ workspaceId, projectId, title, description, resourceUrl }) => ({
+        url: `/api/workspaces/${workspaceId}/projects/${projectId}/deliverables`,
+        method: 'POST',
+        body: { title, description, resourceUrl: resourceUrl || null },
+      }),
+      invalidatesTags: (_result, _error, { projectId }) =>
+        [
+          { type: 'Deliverable', id: projectId },
+          { type: 'Activity', id: projectId },
+          { type: 'Notification', id: 'LIST' },
+        ],
+    }),
+    submitDeliverable: build.mutation<
+      Deliverable,
+      { workspaceId: string; projectId: string; deliverableId: string }
+    >({
+      query: ({ workspaceId, projectId, deliverableId }) => ({
+        url: `/api/workspaces/${workspaceId}/projects/${projectId}/deliverables/${deliverableId}/submit`,
+        method: 'POST',
+      }),
+      invalidatesTags: (_result, _error, { projectId }) =>
+        [
+          { type: 'Deliverable', id: projectId },
+          { type: 'Activity', id: projectId },
+          { type: 'Notification', id: 'LIST' },
+        ],
+    }),
+    listComments: build.query<
+      Comment[],
+      { workspaceId: string; projectId: string; deliverableId: string; versionId: string }
+    >({
+      query: ({ workspaceId, projectId, deliverableId, versionId }) =>
+        `/api/workspaces/${workspaceId}/projects/${projectId}/deliverables/${deliverableId}/versions/${versionId}/comments`,
+      providesTags: (_result, _error, { versionId }) =>
+        [{ type: 'Comment', id: versionId }],
+    }),
+    createComment: build.mutation<
+      Comment,
+      {
+        workspaceId: string
+        projectId: string
+        deliverableId: string
+        versionId: string
+        content: string
+        parentCommentId?: string
+      }
+    >({
+      query: ({ workspaceId, projectId, deliverableId, versionId, content, parentCommentId }) => ({
+        url: `/api/workspaces/${workspaceId}/projects/${projectId}/deliverables/${deliverableId}/versions/${versionId}/comments`,
+        method: 'POST',
+        body: { content, parentCommentId: parentCommentId ?? null },
+      }),
+      invalidatesTags: (_result, _error, { versionId, projectId }) =>
+        [
+          { type: 'Comment', id: versionId },
+          { type: 'Activity', id: projectId },
+        ],
+    }),
+    decideDeliverable: build.mutation<
+      Deliverable,
+      {
+        workspaceId: string
+        projectId: string
+        deliverableId: string
+        versionId: string
+        decision: 'APPROVE' | 'REQUEST_CHANGES'
+        reason?: string
+      }
+    >({
+      query: ({ workspaceId, projectId, deliverableId, versionId, decision, reason }) => ({
+        url: `/api/workspaces/${workspaceId}/projects/${projectId}/deliverables/${deliverableId}/versions/${versionId}/decision`,
+        method: 'POST',
+        body: { decision, reason: reason ?? null },
+      }),
+      invalidatesTags: (_result, _error, { projectId }) =>
+        [
+          { type: 'Deliverable', id: projectId },
+          { type: 'Activity', id: projectId },
+          { type: 'Notification', id: 'LIST' },
+        ],
+    }),
+    listProjectActivity: build.query<
+      Activity[],
+      { workspaceId: string; projectId: string }
+    >({
+      query: ({ workspaceId, projectId }) =>
+        `/api/workspaces/${workspaceId}/projects/${projectId}/activity`,
+      providesTags: (_result, _error, { projectId }) =>
+        [{ type: 'Activity', id: projectId }],
+    }),
+    listNotifications: build.query<Notification[], void>({
+      query: () => '/api/notifications',
+      providesTags: [{ type: 'Notification', id: 'LIST' }],
+    }),
+    getUnreadNotifications: build.query<{ unreadCount: number }, void>({
+      query: () => '/api/notifications/summary',
+      providesTags: [{ type: 'Notification', id: 'SUMMARY' }],
+    }),
+    markNotificationRead: build.mutation<Notification, string>({
+      query: (notificationId) => ({
+        url: `/api/notifications/${notificationId}/read`,
+        method: 'PATCH',
+      }),
+      invalidatesTags: [{ type: 'Notification', id: 'LIST' }, { type: 'Notification', id: 'SUMMARY' }],
+    }),
+    markAllNotificationsRead: build.mutation<void, void>({
+      query: () => ({ url: '/api/notifications/read-all', method: 'POST' }),
+      invalidatesTags: [{ type: 'Notification', id: 'LIST' }, { type: 'Notification', id: 'SUMMARY' }],
+    }),
+  }),
+})
+
+export const {
+  useListDeliverablesQuery,
+  useCreateDeliverableMutation,
+  useSubmitDeliverableMutation,
+  useListCommentsQuery,
+  useCreateCommentMutation,
+  useDecideDeliverableMutation,
+  useListProjectActivityQuery,
+  useListNotificationsQuery,
+  useGetUnreadNotificationsQuery,
+  useMarkNotificationReadMutation,
+  useMarkAllNotificationsReadMutation,
+} = deliverableApi

@@ -194,6 +194,10 @@ export const baseApi = createApi({
     'Project',
     'WorkspaceMember',
     'ProjectMember',
+    'Deliverable',
+    'Comment',
+    'Activity',
+    'Notification',
   ],
   endpoints: () => ({}),
 })
