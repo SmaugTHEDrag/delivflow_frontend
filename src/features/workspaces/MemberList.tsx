@@ -32,7 +32,7 @@ function MemberList({
   roleOptions,
 }: MemberListProps) {
   return (
-    <section className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
+    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-4 flex items-center justify-between">
         <div>
           <h2 className="text-base font-semibold text-slate-900">{title}</h2>

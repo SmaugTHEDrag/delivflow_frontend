@@ -1,10 +1,19 @@
-import { useParams } from 'react-router-dom'
-import { useGetProjectQuery } from './workspaceApi'
+import { Link, useParams } from 'react-router-dom'
+import { Activity, CalendarDays, FolderKanban, Users } from 'lucide-react'
+import { useGetProjectQuery, useListProjectMembersQuery, useGetWorkspaceQuery } from './workspaceApi'
+import { useListDeliverablesQuery, useListProjectActivityQuery } from './deliverableApi'
 
 function ProjectOverviewPage() {
   const { workspaceId = '', projectId = '' } = useParams()
   const { currentData: project, isLoading, isError } =
     useGetProjectQuery({ workspaceId, projectId })
+  const { currentData: workspace } = useGetWorkspaceQuery(workspaceId)
+  const { data: members = [], isLoading: membersLoading } =
+    useListProjectMembersQuery({ workspaceId, projectId })
+  const { data: deliverables = [], isLoading: deliverablesLoading } =
+    useListDeliverablesQuery({ workspaceId, projectId })
+  const { data: activities = [], isLoading: activitiesLoading } =
+    useListProjectActivityQuery({ workspaceId, projectId })
 
   if (isLoading) {
     return <main className="mx-auto max-w-[1180px] px-5 py-6 text-sm text-slate-500 md:px-8">Loading project...</main>
@@ -15,20 +24,105 @@ function ProjectOverviewPage() {
 
   return (
     <main className="mx-auto max-w-[1180px] px-5 py-6 md:px-8">
-      <section className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">Project overview</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              {project.description || 'No project description'}
-            </p>
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-blue-600">Project overview</p>
+            <p className="mt-1 text-xs font-medium text-slate-500">{workspace?.name ?? 'Workspace'}</p>
+            <h1 className="mt-1 text-2xl font-bold text-slate-900">{project.name}</h1>
+            <p className="mt-1 max-w-2xl text-sm text-slate-500">{project.description || 'No project description'}</p>
           </div>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+          <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
             {project.status.replaceAll('_', ' ')}
           </span>
         </div>
       </section>
+
+      <section className="mt-5 grid gap-3 sm:grid-cols-3">
+        <SummaryCard icon={<Users size={18} />} label="Project members" value={membersLoading ? '…' : String(members.length)} to={`/workspaces/${workspaceId}/projects/${projectId}/members`} />
+        <SummaryCard icon={<FolderKanban size={18} />} label="Deliverables" value={deliverablesLoading ? '…' : String(deliverables.length)} to={`/workspaces/${workspaceId}/projects/${projectId}/deliverables`} />
+        <SummaryCard icon={<Activity size={18} />} label="Activity records" value={activitiesLoading ? '…' : String(activities.length)} to={`/workspaces/${workspaceId}/projects/${projectId}/activity`} />
+      </section>
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+            <div>
+              <h2 className="font-semibold text-slate-900">Recent deliverables</h2>
+              <p className="mt-1 text-sm text-slate-500">Latest submissions and decisions.</p>
+            </div>
+            <Link to={`/workspaces/${workspaceId}/projects/${projectId}/deliverables`} className="text-sm font-semibold text-blue-600 hover:text-blue-700">View all</Link>
+          </div>
+          {deliverablesLoading ? (
+            <p className="px-5 py-8 text-sm text-slate-500">Loading deliverables...</p>
+          ) : deliverables.length === 0 ? (
+            <p className="px-5 py-8 text-sm text-slate-500">No deliverables have been created.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {[...deliverables].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 4).map((deliverable) => (
+                <li key={deliverable.id}>
+                  <Link to={`/workspaces/${workspaceId}/projects/${projectId}/deliverables/${deliverable.id}`} className="flex items-center justify-between gap-3 px-5 py-4 hover:bg-slate-50">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-800">{deliverable.title}</p>
+                      <p className="mt-1 text-xs text-slate-500">Updated {new Date(deliverable.updatedAt).toLocaleDateString()}</p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{deliverable.status.replaceAll('_', ' ')}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <aside className="space-y-5">
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 className="font-semibold text-slate-900">Project information</h2>
+            <dl className="mt-4 space-y-4">
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">Status</dt>
+                <dd className="mt-1 text-sm font-medium text-slate-700">{project.status.replaceAll('_', ' ')}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">Created</dt>
+                <dd className="mt-1 flex items-center gap-1.5 text-sm text-slate-700"><CalendarDays size={15} />{new Date(project.createdAt).toLocaleDateString()}</dd>
+              </div>
+            </dl>
+          </section>
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold text-slate-900">Recent activity</h2>
+              <Link to={`/workspaces/${workspaceId}/projects/${projectId}/activity`} className="text-xs font-semibold text-blue-600">View all</Link>
+            </div>
+            {activitiesLoading ? (
+              <p className="mt-3 text-sm text-slate-500">Loading activity...</p>
+            ) : activities.length === 0 ? (
+              <p className="mt-3 text-sm text-slate-500">No project activity yet.</p>
+            ) : (
+              <ul className="mt-3 space-y-3">
+                {activities.slice(0, 3).map((activity) => (
+                  <li key={activity.id} className="border-l-2 border-blue-100 pl-3">
+                    <p className="text-sm font-medium text-slate-700">{activity.action.toLowerCase().replaceAll('_', ' ')}</p>
+                    <p className="mt-1 text-xs text-slate-400">{new Date(activity.createdAt).toLocaleString()}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </aside>
+      </div>
     </main>
+  )
+}
+
+function SummaryCard({ icon, label, value, to }: { icon: React.ReactNode; label: string; value: string; to: string }) {
+  return (
+    <Link to={to} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-blue-200 hover:bg-blue-50/30">
+      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">{icon}</span>
+      <div>
+        <p className="text-xs font-semibold text-slate-500">{label}</p>
+        <p className="mt-0.5 text-xl font-bold text-slate-900">{value}</p>
+      </div>
+    </Link>
   )
 }
 

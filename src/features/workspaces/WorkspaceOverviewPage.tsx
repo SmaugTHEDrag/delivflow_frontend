@@ -34,10 +34,16 @@ function WorkspaceOverviewPage() {
 
   return (
     <main className="mx-auto max-w-[1180px] px-5 py-7 md:px-8">
-      <div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
         <p className="text-sm font-medium text-blue-600">Workspace overview</p>
         <h1 className="mt-1 text-2xl font-bold text-slate-900">{workspace.name}</h1>
         <p className="mt-1 text-sm text-slate-500">A summary of activity and people in this workspace.</p>
+        </div>
+        <div className="flex gap-2">
+          <Link to={`/workspaces/${workspaceId}/projects`} className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:border-blue-200 hover:text-blue-700">View projects</Link>
+          <Link to={`/workspaces/${workspaceId}/members`} className="rounded-lg bg-blue-600 px-3.5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">Manage members</Link>
+        </div>
       </div>
 
       <section className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -55,15 +61,15 @@ function WorkspaceOverviewPage() {
         />
       </section>
 
-      <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <div>
+          <div className="p-5 pb-0">
             <h2 className="font-semibold text-slate-900">Recent projects</h2>
             <p className="mt-1 text-sm text-slate-500">Recently updated work in this workspace.</p>
           </div>
           <Link
             to={`/workspaces/${workspaceId}/projects`}
-            className="shrink-0 text-sm font-semibold text-blue-600 hover:text-blue-700"
+            className="mr-5 mt-5 shrink-0 text-sm font-semibold text-blue-600 hover:text-blue-700"
           >
             View all
           </Link>
@@ -74,18 +80,19 @@ function WorkspaceOverviewPage() {
           <p className="rounded-lg bg-slate-50 p-5 text-sm text-slate-500">No projects in this workspace yet.</p>
         )}
         {!projectsLoading && !projectsError && recentProjects.length > 0 && (
-          <ul className="divide-y divide-slate-100">
+          <ul className="mt-4 divide-y divide-slate-100 border-t border-slate-100">
             {recentProjects.map((project) => (
-              <li key={project.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                <Link
-                  to={`/workspaces/${workspaceId}/projects/${project.id}`}
-                  className="font-medium text-slate-800 hover:text-blue-600"
-                >
-                  {project.name}
+              <li key={project.id}>
+                <Link to={`/workspaces/${workspaceId}/projects/${project.id}`} className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-slate-50">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-slate-800">{project.name}</p>
+                    {project.description && <p className="mt-1 truncate text-sm text-slate-500">{project.description}</p>}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${projectStatusClass(project.status)}`}>{project.status.replaceAll('_', ' ')}</span>
+                    <span className="hidden text-xs text-slate-500 sm:block">Updated {new Date(project.updatedAt).toLocaleDateString()}</span>
+                  </div>
                 </Link>
-                <span className="text-xs text-slate-500">
-                  Updated {new Date(project.updatedAt).toLocaleDateString()}
-                </span>
               </li>
             ))}
           </ul>
@@ -116,6 +123,13 @@ function SummaryCard({
       </div>
     </article>
   )
+}
+
+function projectStatusClass(status: string) {
+  if (status === 'COMPLETED') return 'bg-emerald-50 text-emerald-700'
+  if (status === 'ON_HOLD') return 'bg-amber-50 text-amber-700'
+  if (status === 'ARCHIVED') return 'bg-slate-100 text-slate-600'
+  return 'bg-blue-50 text-blue-700'
 }
 
 export default WorkspaceOverviewPage

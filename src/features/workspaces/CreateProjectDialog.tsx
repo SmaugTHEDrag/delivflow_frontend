@@ -38,8 +38,8 @@ function CreateProjectDialog({
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/30 p-4">
-      <section role="dialog" aria-modal="true" aria-labelledby="create-project-title" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/30 p-4">
+      <section role="dialog" aria-modal="true" aria-labelledby="create-project-title" className="my-auto w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl sm:p-6">
         <h2 id="create-project-title" className="text-lg font-semibold text-slate-900">Create project</h2>
         <form
           className="mt-5 space-y-4"
@@ -61,11 +61,11 @@ function CreateProjectDialog({
         >
           <label className="block text-sm font-medium text-slate-700">
             Project name
-            <input autoFocus value={name} onChange={(event) => setName(event.target.value)} maxLength={200} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500" placeholder="e.g. Website redesign" />
+            <input autoFocus value={name} onChange={(event) => setName(event.target.value)} maxLength={200} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" placeholder="e.g. Website redesign" />
           </label>
           <label className="block text-sm font-medium text-slate-700">
             Description <span className="font-normal text-slate-400">(optional)</span>
-            <textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={20000} rows={3} className="mt-1.5 w-full resize-y rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500" />
+            <textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={20000} rows={3} className="mt-1.5 w-full resize-y rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
           </label>
           {(validationError || requestError) && (
             <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{validationError || requestError}</p>

@@ -1,6 +1,6 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useState } from 'react'
-import { FolderKanban, Plus, Users } from 'lucide-react'
+import { CalendarDays, FolderKanban, Plus, Users } from 'lucide-react'
 import CreateWorkspaceDialog from './CreateWorkspaceDialog'
 import { useListProjectsQuery, useListWorkspacesQuery } from './workspaceApi'
 import type { Project, Workspace } from './workspaceTypes'
@@ -198,7 +198,7 @@ function DashboardPage() {
                   <Link
                     key={project.id}
                     to={`/workspaces/${selectedWorkspace.id}/projects/${project.id}`}
-                    className="group rounded-xl border border-[#E7EDF5] bg-white p-5 transition-all duration-150 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] sm:p-6"
+                    className="group rounded-xl border border-[#E7EDF5] bg-white p-5 transition-colors hover:border-blue-200 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] sm:p-6"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB]">
@@ -211,6 +211,10 @@ function DashboardPage() {
                     <h3 className="mt-4 font-semibold text-[#172033] group-hover:text-[#2563EB]">{project.name}</h3>
                     <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-slate-500">
                       {project.description || 'No project description'}
+                    </p>
+                    <p className="mt-4 flex items-center gap-1.5 text-xs text-slate-400">
+                      <CalendarDays size={13} />
+                      Updated {new Date(project.updatedAt).toLocaleDateString()}
                     </p>
                   </Link>
                 ))}
