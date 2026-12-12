@@ -17,6 +17,15 @@ export const deliverableApi = baseApi.injectEndpoints({
       providesTags: (_result, _error, { projectId }) =>
         [{ type: 'Deliverable', id: projectId }],
     }),
+    getDeliverable: build.query<
+      Deliverable,
+      { workspaceId: string; projectId: string; deliverableId: string }
+    >({
+      query: ({ workspaceId, projectId, deliverableId }) =>
+        `/api/workspaces/${workspaceId}/projects/${projectId}/deliverables/${deliverableId}`,
+      providesTags: (_result, _error, { deliverableId }) =>
+        [{ type: 'Deliverable', id: deliverableId }],
+    }),
     createDeliverable: build.mutation<
       Deliverable,
       {
@@ -47,11 +56,35 @@ export const deliverableApi = baseApi.injectEndpoints({
         url: `/api/workspaces/${workspaceId}/projects/${projectId}/deliverables/${deliverableId}/submit`,
         method: 'POST',
       }),
-      invalidatesTags: (_result, _error, { projectId }) =>
+      invalidatesTags: (_result, _error, { projectId, deliverableId }) =>
         [
           { type: 'Deliverable', id: projectId },
+          { type: 'Deliverable', id: deliverableId },
           { type: 'Activity', id: projectId },
           { type: 'Notification', id: 'LIST' },
+        ],
+    }),
+    updateDeliverable: build.mutation<
+      Deliverable,
+      {
+        workspaceId: string
+        projectId: string
+        deliverableId: string
+        title: string
+        description: string
+        resourceUrl?: string
+      }
+    >({
+      query: ({ workspaceId, projectId, deliverableId, title, description, resourceUrl }) => ({
+        url: `/api/workspaces/${workspaceId}/projects/${projectId}/deliverables/${deliverableId}`,
+        method: 'PATCH',
+        body: { title, description, resourceUrl: resourceUrl || null },
+      }),
+      invalidatesTags: (_result, _error, { projectId, deliverableId }) =>
+        [
+          { type: 'Deliverable', id: projectId },
+          { type: 'Deliverable', id: deliverableId },
+          { type: 'Activity', id: projectId },
         ],
     }),
     listComments: build.query<
@@ -101,9 +134,10 @@ export const deliverableApi = baseApi.injectEndpoints({
         method: 'POST',
         body: { decision, reason: reason ?? null },
       }),
-      invalidatesTags: (_result, _error, { projectId }) =>
+      invalidatesTags: (_result, _error, { projectId, deliverableId }) =>
         [
           { type: 'Deliverable', id: projectId },
+          { type: 'Deliverable', id: deliverableId },
           { type: 'Activity', id: projectId },
           { type: 'Notification', id: 'LIST' },
         ],
@@ -141,8 +175,10 @@ export const deliverableApi = baseApi.injectEndpoints({
 
 export const {
   useListDeliverablesQuery,
+  useGetDeliverableQuery,
   useCreateDeliverableMutation,
   useSubmitDeliverableMutation,
+  useUpdateDeliverableMutation,
   useListCommentsQuery,
   useCreateCommentMutation,
   useDecideDeliverableMutation,
