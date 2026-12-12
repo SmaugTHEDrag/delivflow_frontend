@@ -60,6 +60,7 @@ export interface Activity {
   id: string
   userId: string | null
   userName: string | null
+  userAvatarUrl: string | null
   action: string
   entityType: string
   entityId: string | null
