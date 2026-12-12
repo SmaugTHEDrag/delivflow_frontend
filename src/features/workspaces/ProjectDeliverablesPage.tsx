@@ -5,6 +5,7 @@ import { useGetCurrentUserQuery } from '@/features/auth/authApi'
 import { useGetWorkspaceQuery, useGetProjectQuery, useListProjectMembersQuery } from './workspaceApi'
 import { useCreateDeliverableMutation, useListDeliverablesQuery } from './deliverableApi'
 import type { Deliverable, DeliverableStatus } from './deliverableTypes'
+import { PageFrame, PageHeader, Surface, EmptyState } from '@/components/AuthenticatedPage'
 
 type StatusFilter = 'ALL' | DeliverableStatus
 type SortOption = 'RECENT' | 'NAME' | 'STATUS'
@@ -130,14 +131,12 @@ function ProjectDeliverablesPage() {
   }
 
   return (
-    <main className="mx-auto max-w-[1180px] px-5 py-7 md:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-blue-600">{project?.name ?? 'Project'}</p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">Deliverables</h1>
-          <p className="mt-1 text-sm text-slate-500">Submit work for review and track client decisions.</p>
-        </div>
-        {canManage && project?.status !== 'ARCHIVED' && (
+    <PageFrame>
+      <PageHeader
+        eyebrow={project?.name ?? 'Project'}
+        title="Deliverables"
+        description="Review submissions, track versions, and record decisions."
+        actions={canManage && project?.status !== 'ARCHIVED' ? (
           <button
             type="button"
             onClick={() => {
@@ -145,13 +144,13 @@ function ProjectDeliverablesPage() {
               setSuccessMessage('')
               setShowCreate(true)
             }}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-200"
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300"
           >
             <Plus size={17} />
             Upload deliverable
           </button>
-        )}
-      </div>
+        ) : undefined}
+      />
 
       {successMessage && (
         <p role="status" className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
@@ -204,7 +203,7 @@ function ProjectDeliverablesPage() {
         <SummaryCard label="Changes requested" value={summary.changesRequested} accent="amber" />
       </section>
 
-      <section className="mt-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <Surface className="mt-5 p-4">
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_180px_180px]">
           <label className="relative block">
             <span className="sr-only">Search deliverables</span>
@@ -231,24 +230,21 @@ function ProjectDeliverablesPage() {
             <option value="STATUS">Status</option>
           </select>
         </div>
-      </section>
+      </Surface>
 
       {visibleDeliverables.length === 0 ? (
-        <section className="mt-5 rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <FileText size={28} className="mx-auto text-slate-400" />
-          <p className="mt-3 font-semibold text-slate-800">
-            {deliverables.length === 0 ? 'No deliverables yet' : 'No matching deliverables'}
-          </p>
-          <p className="mt-1 text-sm text-slate-500">
-            {deliverables.length === 0
+        <div className="mt-5">
+          <EmptyState
+            title={deliverables.length === 0 ? 'No deliverables yet' : 'No matching deliverables'}
+            description={deliverables.length === 0
               ? canManage
                 ? 'Create the first draft to start the review process.'
                 : 'No submitted deliverables are available for review.'
               : 'Try a different search or status filter.'}
-          </p>
-        </section>
+          />
+        </div>
       ) : (
-        <section className="mt-5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <Surface className="mt-5 overflow-hidden">
           <div className="divide-y divide-slate-100">
             {visibleDeliverables.map((deliverable) => (
               <DeliverableListItem
@@ -260,9 +256,9 @@ function ProjectDeliverablesPage() {
               />
             ))}
           </div>
-        </section>
+        </Surface>
       )}
-    </main>
+    </PageFrame>
   )
 }
 

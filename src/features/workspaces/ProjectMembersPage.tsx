@@ -18,6 +18,7 @@ import {
   useRemoveProjectMemberMutation,
   useUpdateProjectMemberRoleMutation,
 } from './workspaceApi'
+import { PageFrame, PageHeader } from '@/components/AuthenticatedPage'
 
 function ProjectMembersPage() {
   const { workspaceId = '', projectId = '' } = useParams()
@@ -53,26 +54,23 @@ function ProjectMembersPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1180px] px-5 py-8 md:px-8">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Project members</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            {isLoading ? 'Loading project access...' : `${projectMembers.length} ${projectMembers.length === 1 ? 'person' : 'people'} assigned to this project`}
-          </p>
-        </div>
-        {canManage && !projectLoading && !projectError && (
+    <PageFrame>
+      <PageHeader
+        eyebrow="Project"
+        title="Members"
+        description={isLoading ? 'Loading project access...' : `${projectMembers.length} ${projectMembers.length === 1 ? 'person' : 'people'} assigned to this project`}
+        actions={canManage && !projectLoading && !projectError ? (
           <button
             type="button"
             onClick={() => setOpen(true)}
             disabled={availableMembers.length === 0}
-            className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50"
+            className="flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
           >
             <Plus size={18} />
             Assign member
           </button>
-        )}
-      </div>
+        ) : undefined}
+      />
       {projectLoading && <div className="mb-4 rounded-xl bg-white p-4 text-sm text-slate-500">Checking project access...</div>}
       {projectError && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Project could not be loaded or is not accessible in this workspace.</div>}
       {project?.status === 'ARCHIVED' && <div className="mb-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">This project is archived. Member assignments are read-only.</div>}
@@ -127,7 +125,7 @@ function ProjectMembersPage() {
           }).unwrap().then(() => setOpen(false)).catch(() => undefined)
         }}
       />}
-    </div>
+    </PageFrame>
   )
 }
 

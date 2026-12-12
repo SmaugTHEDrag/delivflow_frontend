@@ -4,6 +4,7 @@ import { FolderKanban, Plus, Search } from 'lucide-react'
 import { useGetWorkspaceQuery, useListProjectsQuery } from './workspaceApi'
 import CreateProjectDialog from './CreateProjectDialog'
 import type { Project } from './workspaceTypes'
+import { PageFrame, PageHeader, Surface, StatusBadge, EmptyState } from '@/components/AuthenticatedPage'
 
 type StatusFilter = 'ALL' | Project['status']
 type ProjectSort = 'RECENT' | 'NAME'
@@ -48,26 +49,19 @@ function WorkspaceProjectsPage() {
   const canCreateProject = workspace.currentUserRole === 'OWNER'
 
   return (
-    <main className="mx-auto max-w-[1180px] px-5 py-7 md:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-blue-600">{workspace.name}</p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">Projects</h1>
-          <p className="mt-1 text-sm text-slate-500">Find and manage projects in this workspace.</p>
-        </div>
-        {canCreateProject && (
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
-          >
-            <Plus size={17} />
-            Create project
+    <PageFrame>
+      <PageHeader
+        eyebrow={workspace.name}
+        title="Projects"
+        description="Find and manage projects in this workspace."
+        actions={canCreateProject ? (
+          <button type="button" onClick={() => setCreateOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white hover:bg-slate-800">
+            <Plus size={17} /> New project
           </button>
-        )}
-      </div>
+        ) : undefined}
+      />
 
-      <section className="mt-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <Surface className="p-4">
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_180px_180px]">
           <label className="relative block">
             <span className="sr-only">Search projects</span>
@@ -106,23 +100,16 @@ function WorkspaceProjectsPage() {
             </select>
           </label>
         </div>
-      </section>
+      </Surface>
 
-      <section className="mt-5">
+      <section className="mt-5" aria-label="Project list">
         {projectsLoading && <div className="rounded-xl bg-white p-8 text-center text-sm text-slate-500">Loading projects...</div>}
         {projectsError && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">Projects could not be loaded.</div>}
         {!projectsLoading && !projectsError && visibleProjects.length === 0 && (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
-            <FolderKanban size={26} className="mx-auto text-slate-400" />
-            <p className="mt-2 font-semibold text-slate-800">
-              {projects.length === 0 ? 'No projects yet' : 'No matching projects'}
-            </p>
-            <p className="mt-1 text-sm text-slate-500">
-              {projects.length === 0
-                ? 'Projects created in this workspace will appear here.'
-                : 'Try a different search or status filter.'}
-            </p>
-          </div>
+          <EmptyState
+            title={projects.length === 0 ? 'No projects yet' : 'No matching projects'}
+            description={projects.length === 0 ? 'Projects created in this workspace will appear here.' : 'Try a different search or status filter.'}
+          />
         )}
         {!projectsLoading && !projectsError && visibleProjects.length > 0 && (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -130,21 +117,21 @@ function WorkspaceProjectsPage() {
               <Link
                 key={project.id}
                 to={`/workspaces/${workspaceId}/projects/${project.id}`}
-                className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-200 hover:shadow-md"
+                className="group flex min-h-44 flex-col rounded-xl border border-slate-200/90 bg-white p-5 transition hover:border-slate-300 hover:shadow-[0_8px_24px_rgba(15,23,42,0.06)]"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                    <FolderKanban size={20} />
+                  <span className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 text-slate-500 group-hover:border-blue-200 group-hover:bg-blue-50 group-hover:text-blue-700">
+                    <FolderKanban size={18} />
                   </span>
-                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+                  <StatusBadge tone={project.status === 'COMPLETED' ? 'emerald' : project.status === 'ON_HOLD' ? 'amber' : project.status === 'ARCHIVED' ? 'slate' : 'blue'}>
                     {project.status.replaceAll('_', ' ')}
-                  </span>
+                  </StatusBadge>
                 </div>
-                <h2 className="mt-4 font-semibold text-slate-900">{project.name}</h2>
-                <p className="mt-1 min-h-10 text-sm text-slate-500">
+                <h2 className="mt-5 font-bold text-slate-950 group-hover:text-blue-700">{project.name}</h2>
+                <p className="mt-1 line-clamp-2 text-sm leading-6 text-slate-500">
                   {project.description || 'No project description'}
                 </p>
-                <p className="mt-4 text-xs text-slate-400">
+                <p className="mt-auto pt-5 text-xs text-slate-400">
                   Updated {new Date(project.updatedAt).toLocaleDateString()}
                 </p>
               </Link>
@@ -164,7 +151,7 @@ function WorkspaceProjectsPage() {
           }}
         />
       )}
-    </main>
+    </PageFrame>
   )
 }
 

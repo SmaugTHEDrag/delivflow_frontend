@@ -5,6 +5,7 @@ import {
   useListProjectsQuery,
   useListWorkspaceMembersQuery,
 } from './workspaceApi'
+import { PageFrame, PageHeader, Surface, StatusBadge } from '@/components/AuthenticatedPage'
 
 function WorkspaceOverviewPage() {
   const { workspaceId = '' } = useParams()
@@ -33,72 +34,61 @@ function WorkspaceOverviewPage() {
     .slice(0, 4)
 
   return (
-    <main className="mx-auto max-w-[1180px] px-5 py-7 md:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-        <p className="text-sm font-medium text-blue-600">Workspace overview</p>
-        <h1 className="mt-1 text-2xl font-bold text-slate-900">{workspace.name}</h1>
-        <p className="mt-1 text-sm text-slate-500">A summary of activity and people in this workspace.</p>
-        </div>
-        <div className="flex gap-2">
-          <Link to={`/workspaces/${workspaceId}/projects`} className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:border-blue-200 hover:text-blue-700">View projects</Link>
-          <Link to={`/workspaces/${workspaceId}/members`} className="rounded-lg bg-blue-600 px-3.5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">Manage members</Link>
-        </div>
-      </div>
+    <PageFrame>
+      <PageHeader
+        eyebrow="Workspace"
+        title={workspace.name}
+        description="A summary of activity and people in this workspace."
+        actions={
+          <>
+            <Link to={`/workspaces/${workspaceId}/projects`} className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:border-blue-300 hover:text-slate-950">Projects</Link>
+            <Link to={`/workspaces/${workspaceId}/members`} className="rounded-lg bg-slate-950 px-3.5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">Members</Link>
+          </>
+        }
+      />
 
-      <section className="mt-6 grid gap-4 sm:grid-cols-2">
-        <SummaryCard
-          icon={<FolderKanban size={19} />}
-          label="Projects"
-          value={projectsLoading ? '…' : projectsError ? '—' : String(projects?.length ?? 0)}
-          detail={projectsError ? 'Project count unavailable' : 'Projects in this workspace'}
-        />
-        <SummaryCard
-          icon={<Users size={19} />}
-          label="Members"
-          value={membersLoading ? '…' : membersError ? '—' : String(members?.length ?? 0)}
-          detail={membersError ? 'Member count unavailable' : 'People with workspace access'}
-        />
-      </section>
-
-      <section className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <div className="p-5 pb-0">
-            <h2 className="font-semibold text-slate-900">Recent projects</h2>
-            <p className="mt-1 text-sm text-slate-500">Recently updated work in this workspace.</p>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <Surface>
+          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+            <div>
+              <h2 className="text-sm font-bold text-slate-950">Recent projects</h2>
+              <p className="mt-1 text-xs text-slate-500">Ordered by the latest update.</p>
+            </div>
+            <Link to={`/workspaces/${workspaceId}/projects`} className="text-xs font-bold text-blue-700 hover:text-blue-800">View all</Link>
           </div>
-          <Link
-            to={`/workspaces/${workspaceId}/projects`}
-            className="mr-5 mt-5 shrink-0 text-sm font-semibold text-blue-600 hover:text-blue-700"
-          >
-            View all
-          </Link>
-        </div>
         {projectsLoading && <p className="py-5 text-sm text-slate-500">Loading projects...</p>}
         {projectsError && <p role="alert" className="py-5 text-sm text-red-700">Projects could not be loaded.</p>}
         {!projectsLoading && !projectsError && recentProjects.length === 0 && (
-          <p className="rounded-lg bg-slate-50 p-5 text-sm text-slate-500">No projects in this workspace yet.</p>
+          <p className="px-5 py-10 text-center text-sm text-slate-500">No projects in this workspace yet.</p>
         )}
         {!projectsLoading && !projectsError && recentProjects.length > 0 && (
-          <ul className="mt-4 divide-y divide-slate-100 border-t border-slate-100">
+          <ul className="divide-y divide-slate-100">
             {recentProjects.map((project) => (
               <li key={project.id}>
-                <Link to={`/workspaces/${workspaceId}/projects/${project.id}`} className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-slate-50">
+                <Link to={`/workspaces/${workspaceId}/projects/${project.id}`} className="grid gap-3 px-5 py-4 hover:bg-slate-50 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-slate-800">{project.name}</p>
-                    {project.description && <p className="mt-1 truncate text-sm text-slate-500">{project.description}</p>}
+                    <p className="truncate text-sm font-bold text-slate-900">{project.name}</p>
+                    {project.description && <p className="mt-1 truncate text-xs text-slate-500">{project.description}</p>}
                   </div>
-                  <div className="flex shrink-0 items-center gap-3">
-                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${projectStatusClass(project.status)}`}>{project.status.replaceAll('_', ' ')}</span>
-                    <span className="hidden text-xs text-slate-500 sm:block">Updated {new Date(project.updatedAt).toLocaleDateString()}</span>
+                  <div className="flex items-center justify-between gap-3 sm:justify-end">
+                    <StatusBadge tone={project.status === 'COMPLETED' ? 'emerald' : project.status === 'ON_HOLD' ? 'amber' : project.status === 'ARCHIVED' ? 'slate' : 'blue'}>
+                      {project.status.replaceAll('_', ' ')}
+                    </StatusBadge>
+                    <time className="text-xs text-slate-400">{new Date(project.updatedAt).toLocaleDateString()}</time>
                   </div>
                 </Link>
               </li>
             ))}
           </ul>
         )}
-      </section>
-    </main>
+        </Surface>
+
+        <aside className="space-y-3">
+          <SummaryCard icon={<FolderKanban size={18} />} label="Projects" value={projectsLoading ? '…' : projectsError ? '—' : String(projects?.length ?? 0)} detail={projectsError ? 'Unavailable' : 'In this workspace'} />
+          <SummaryCard icon={<Users size={18} />} label="Members" value={membersLoading ? '…' : membersError ? '—' : String(members?.length ?? 0)} detail={membersError ? 'Unavailable' : 'With workspace access'} />
+        </aside>
+      </div>
+    </PageFrame>
   )
 }
 
@@ -123,13 +113,6 @@ function SummaryCard({
       </div>
     </article>
   )
-}
-
-function projectStatusClass(status: string) {
-  if (status === 'COMPLETED') return 'bg-emerald-50 text-emerald-700'
-  if (status === 'ON_HOLD') return 'bg-amber-50 text-amber-700'
-  if (status === 'ARCHIVED') return 'bg-slate-100 text-slate-600'
-  return 'bg-blue-50 text-blue-700'
 }
 
 export default WorkspaceOverviewPage

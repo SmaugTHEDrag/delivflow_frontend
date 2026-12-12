@@ -11,7 +11,8 @@ import {
   useSubmitDeliverableMutation,
   useUpdateDeliverableMutation,
 } from './deliverableApi'
-import type { DeliverableStatus, DeliverableVersion } from './deliverableTypes'
+import type { DeliverableVersion } from './deliverableTypes'
+import { PageFrame, PageHeader, StatusBadge as PageStatusBadge } from '@/components/AuthenticatedPage'
 
 function errorText(error: unknown) {
   if (typeof error === 'object' && error && 'data' in error) {
@@ -19,23 +20,6 @@ function errorText(error: unknown) {
     if (data?.message) return data.message
   }
   return 'The request could not be completed.'
-}
-
-function StatusBadge({ status }: { status: DeliverableStatus }) {
-  const classes = status === 'APPROVED'
-    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-    : status === 'IN_REVIEW'
-      ? 'border-blue-200 bg-blue-50 text-blue-700'
-      : status === 'CHANGES_REQUESTED'
-        ? 'border-amber-200 bg-amber-50 text-amber-700'
-        : status === 'ARCHIVED'
-          ? 'border-slate-200 bg-slate-100 text-slate-600'
-          : 'border-slate-200 bg-slate-50 text-slate-600'
-  return (
-    <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${classes}`}>
-      {status.replaceAll('_', ' ')}
-    </span>
-  )
 }
 
 function ProjectDeliverableDetailPage() {
@@ -137,7 +121,7 @@ function ProjectDeliverableDetailPage() {
   }
 
   return (
-    <main className="mx-auto max-w-[1180px] px-5 py-7 md:px-8">
+    <PageFrame>
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
         <Link to={`/workspaces/${workspaceId}/projects/${projectId}/deliverables`} className="inline-flex items-center gap-1.5 font-medium text-slate-600 hover:text-blue-700">
           <ArrowLeft size={16} />
@@ -147,42 +131,47 @@ function ProjectDeliverableDetailPage() {
         <span className="truncate text-slate-700">{deliverable.title}</span>
       </nav>
 
-      <header className="mt-4 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold text-slate-900">{deliverable.title}</h1>
-            <StatusBadge status={deliverable.status} />
-          </div>
-          <p className="mt-1 text-sm text-slate-500">{project?.name ?? 'Project'}</p>
-        </div>
-        {canManage && (
-          <div className="flex flex-wrap gap-2">
-            {(deliverable.status === 'DRAFT' || deliverable.status === 'CHANGES_REQUESTED') && (
-              <button
-                type="button"
-                onClick={startEditing}
-                disabled={updateState.isLoading}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-              >
-                {deliverable.status === 'CHANGES_REQUESTED' ? 'Edit revision' : 'Edit draft'}
-              </button>
+      <div className="mt-4">
+      <PageHeader
+        eyebrow={project?.name ?? 'Project'}
+        title={deliverable.title}
+        description="Deliverable review, versions, comments, and decisions."
+        actions={
+          <>
+            <PageStatusBadge tone={deliverable.status === 'APPROVED' ? 'emerald' : deliverable.status === 'IN_REVIEW' ? 'blue' : deliverable.status === 'CHANGES_REQUESTED' ? 'amber' : 'slate'}>
+              {deliverable.status.replaceAll('_', ' ')}
+            </PageStatusBadge>
+            {canManage && (
+              <>
+                {(deliverable.status === 'DRAFT' || deliverable.status === 'CHANGES_REQUESTED') && (
+                  <button
+                    type="button"
+                    onClick={startEditing}
+                    disabled={updateState.isLoading}
+                    className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    {deliverable.status === 'CHANGES_REQUESTED' ? 'Edit revision' : 'Edit draft'}
+                  </button>
+                )}
+                {(deliverable.status === 'DRAFT'
+                  || (deliverable.status === 'CHANGES_REQUESTED'
+                    && latest?.status === 'DRAFT')) && (
+                  <button
+                    type="button"
+                    disabled={submitState.isLoading || editing}
+                    onClick={submitDraft}
+                    className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Send size={16} />
+                    {submitState.isLoading ? 'Submitting...' : 'Submit for review'}
+                  </button>
+                )}
+              </>
             )}
-            {(deliverable.status === 'DRAFT'
-              || (deliverable.status === 'CHANGES_REQUESTED'
-                && latest?.status === 'DRAFT')) && (
-              <button
-                type="button"
-                disabled={submitState.isLoading || editing}
-                onClick={submitDraft}
-                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Send size={16} />
-                {submitState.isLoading ? 'Submitting...' : 'Submit for review'}
-              </button>
-            )}
-          </div>
-        )}
-      </header>
+          </>
+        }
+      />
+      </div>
 
       {(actionError || successMessage) && (
         <p role={actionError ? 'alert' : 'status'} className={`mt-5 rounded-lg border px-4 py-3 text-sm ${actionError ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
@@ -319,7 +308,7 @@ function ProjectDeliverableDetailPage() {
           )}
         </aside>
       </div>
-    </main>
+    </PageFrame>
   )
 }
 
