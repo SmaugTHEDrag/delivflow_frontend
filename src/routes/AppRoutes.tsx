@@ -16,6 +16,7 @@ import WorkspaceProjectsPage from '@/features/workspaces/WorkspaceProjectsPage'
 import MyProfilePage from '@/pages/profile/MyProfilePage'
 import ProjectDeliverablesPage from '@/features/workspaces/ProjectDeliverablesPage'
 import ProjectActivityPage from '@/features/workspaces/ProjectActivityPage'
+import ProjectDeliverableDetailPage from '@/features/workspaces/ProjectDeliverableDetailPage'
 import { useAppSelector } from '@/app/hooks'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuthBootstrap } from '@/features/auth/authBootstrapContext'
@@ -81,6 +82,7 @@ function AppRoutes() {
         <Route path="/workspaces/:workspaceId/projects/:projectId/overview" element={<ProjectOverviewPage />} />
         <Route path="/workspaces/:workspaceId/projects/:projectId/members" element={<ProjectMembersPage />} />
         <Route path="/workspaces/:workspaceId/projects/:projectId/deliverables" element={<ProjectDeliverablesPage />} />
+        <Route path="/workspaces/:workspaceId/projects/:projectId/deliverables/:deliverableId" element={<ProjectDeliverableDetailPage />} />
         <Route path="/workspaces/:workspaceId/projects/:projectId/activity" element={<ProjectActivityPage />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
