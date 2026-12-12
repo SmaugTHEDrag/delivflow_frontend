@@ -37,10 +37,12 @@ function WorkspaceMembersPage() {
 
   return (
     <div className="mx-auto max-w-[1180px] px-5 py-8 md:px-8">
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Workspace members</h1>
-          <p className="mt-1 text-sm text-slate-500">Manage people and workspace access</p>
+          <p className="mt-1 text-sm text-slate-500">
+            {isLoading ? 'Loading workspace access...' : `${members.length} ${members.length === 1 ? 'person' : 'people'} with workspace access`}
+          </p>
         </div>
         {canManage && (
           <button

@@ -58,16 +58,16 @@ function WorkspaceSettingsPage() {
     <main className="mx-auto max-w-3xl px-5 py-8 md:px-8">
       <p className="text-sm font-medium text-blue-600">Workspace settings</p>
       <h1 className="mt-1 text-2xl font-bold text-slate-900">{workspace.name}</h1>
-      <section className="mt-6 rounded-2xl border border-slate-200/70 bg-white p-6 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
+      <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
         <h2 className="font-semibold text-slate-900">Workspace details</h2>
         <form key={workspace.id} onSubmit={submit} className="mt-4 space-y-4">
           <label className="block text-sm font-medium text-slate-700">
             Name
-            <input name="name" defaultValue={workspace.name} disabled={!canEdit || updateState.isLoading} maxLength={160} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 disabled:bg-slate-50" />
+            <input name="name" defaultValue={workspace.name} disabled={!canEdit || updateState.isLoading} maxLength={160} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50" />
           </label>
           <label className="block text-sm font-medium text-slate-700">
             Slug
-            <input name="slug" defaultValue={workspace.slug} disabled={!canEdit || updateState.isLoading} maxLength={100} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 disabled:bg-slate-50" />
+            <input name="slug" defaultValue={workspace.slug} disabled={!canEdit || updateState.isLoading} maxLength={100} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50" />
           </label>
           <p className="text-xs text-slate-500">Workspace ID: {workspace.id}</p>
           {(validationError || actionError) && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{validationError || actionError}</p>}
@@ -81,7 +81,7 @@ function WorkspaceSettingsPage() {
       </section>
 
       {canArchive && (
-        <section className="mt-5 rounded-2xl border border-red-200 bg-white p-6">
+        <section className="mt-5 rounded-xl border border-red-200 bg-white p-5 md:p-6">
           <h2 className="font-semibold text-slate-900">Archive workspace</h2>
           <p className="mt-1 text-sm text-slate-500">This hides the workspace from active workspace lists while preserving its projects and records.</p>
           {archiveState.isError && <p role="alert" className="mt-3 text-sm text-red-700">{messageFromError(archiveState.error)}</p>}

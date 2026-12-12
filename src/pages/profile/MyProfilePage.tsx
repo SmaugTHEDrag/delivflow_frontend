@@ -79,7 +79,7 @@ export default function MyProfilePage() {
       <h1 className="mt-3 text-2xl font-bold text-slate-900">My Profile</h1>
       <p className="mt-1 text-sm text-slate-500">Manage your personal information and profile details.</p>
 
-      <section className="mt-7 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
+      <section className="mt-7 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center gap-5 px-6 py-6 md:px-8">
           {profile.avatarUrl ? (
             <img src={profile.avatarUrl} alt="" className="h-24 w-24 rounded-lg border border-slate-200 object-cover" />

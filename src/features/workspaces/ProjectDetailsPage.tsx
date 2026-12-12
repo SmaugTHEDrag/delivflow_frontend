@@ -62,24 +62,24 @@ function ProjectDetailsPage() {
   }
 
   if (isLoading) {
-    return <main className="mx-auto max-w-3xl px-5 py-8 text-sm text-slate-500 md:px-8">Loading project...</main>
+    return <main className="mx-auto max-w-[1180px] px-5 py-8 text-sm text-slate-500 md:px-8">Loading project...</main>
   }
   if (isError || !project) {
-    return <main className="mx-auto max-w-3xl px-5 py-8 text-sm text-red-700 md:px-8">Project could not be loaded or is not accessible in this workspace.</main>
+    return <main className="mx-auto max-w-[1180px] px-5 py-8 text-sm text-red-700 md:px-8">Project could not be loaded or is not accessible in this workspace.</main>
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-5 py-8 md:px-8">
-      <section className="rounded-2xl border border-slate-200/70 bg-white p-6 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
+    <main className="mx-auto max-w-[1180px] px-5 py-8 md:px-8">
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
         <h2 className="font-semibold text-slate-900">Project information</h2>
         <form key={project.id} onSubmit={submit} className="mt-4 space-y-4">
           <label className="block text-sm font-medium text-slate-700">
             Name
-            <input name="name" defaultValue={project.name} disabled={!canManage || isArchived || updateState.isLoading} maxLength={200} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 disabled:bg-slate-50" />
+            <input name="name" defaultValue={project.name} disabled={!canManage || isArchived || updateState.isLoading} maxLength={200} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50" />
           </label>
           <label className="block text-sm font-medium text-slate-700">
             Description
-            <textarea name="description" defaultValue={project.description ?? ''} disabled={!canManage || isArchived || updateState.isLoading} maxLength={20000} rows={4} className="mt-1.5 w-full resize-y rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 disabled:bg-slate-50" />
+            <textarea name="description" defaultValue={project.description ?? ''} disabled={!canManage || isArchived || updateState.isLoading} maxLength={20000} rows={4} className="mt-1.5 w-full resize-y rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50" />
           </label>
           <p className="text-xs text-slate-500">Created {new Date(project.createdAt).toLocaleDateString()}</p>
           {(validationError || actionError) && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{validationError || actionError}</p>}

@@ -54,7 +54,13 @@ function ProjectMembersPage() {
 
   return (
     <div className="mx-auto max-w-[1180px] px-5 py-8 md:px-8">
-      <div className="mb-4 flex justify-end">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Project members</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            {isLoading ? 'Loading project access...' : `${projectMembers.length} ${projectMembers.length === 1 ? 'person' : 'people'} assigned to this project`}
+          </p>
+        </div>
         {canManage && !projectLoading && !projectError && (
           <button
             type="button"

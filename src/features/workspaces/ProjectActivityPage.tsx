@@ -10,12 +10,12 @@ function ProjectActivityPage() {
   const { data: activities = [], isLoading, isError, refetch } =
     useListProjectActivityQuery({ workspaceId, projectId }, { pollingInterval: 30000 })
 
-  if (isLoading) return <main className="mx-auto max-w-4xl px-5 py-8 text-sm text-slate-500 md:px-8">Loading activity...</main>
-  if (isError) return <main className="mx-auto max-w-4xl px-5 py-8 text-sm text-red-700 md:px-8">Activity could not be loaded.</main>
+  if (isLoading) return <main className="mx-auto max-w-[1180px] px-5 py-8 text-sm text-slate-500 md:px-8">Loading activity...</main>
+  if (isError) return <main className="mx-auto max-w-[1180px] px-5 py-8 text-sm text-red-700 md:px-8">Activity could not be loaded.</main>
 
   return (
-    <main className="mx-auto max-w-4xl px-5 py-8 md:px-8">
-      <div className="flex items-center justify-between">
+    <main className="mx-auto max-w-[1180px] px-5 py-8 md:px-8">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-slate-900">Project activity</h2>
           <p className="mt-1 text-sm text-slate-500">Updates refresh automatically every 30 seconds.</p>
