@@ -83,4 +83,77 @@ describe('workspace API integration', () => {
     expect(request.method).toBe('POST')
     expect(await request.json()).toEqual({ name: 'Website', description: null })
   })
+
+  it('creates a project template with workspace-scoped request shape', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => jsonResponse({
+      id: 'template-1',
+      workspaceId: 'workspace-1',
+      name: 'Website',
+      description: 'Reusable setup',
+      defaultProjectName: 'Website',
+      defaultProjectDescription: 'Launch',
+      createdByUserId: 'user-1',
+      createdAt: '2026-12-13T00:00:00Z',
+      updatedAt: '2026-12-13T00:00:00Z',
+    }, 201))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await createStore().dispatch(workspaceApi.endpoints.createProjectTemplate.initiate({
+      workspaceId: 'workspace-1',
+      changes: {
+        name: 'Website',
+        description: 'Reusable setup',
+        defaultProjectName: 'Website',
+        defaultProjectDescription: 'Launch',
+      },
+    })).unwrap()
+
+    const [input, init] = fetchMock.mock.calls[0] ?? []
+    const request = input instanceof Request
+      ? input
+      : new Request(input as RequestInfo, init)
+    expect(new URL(request.url).pathname)
+      .toBe('/api/workspaces/workspace-1/project-templates')
+    expect(request.method).toBe('POST')
+    expect(await request.json()).toEqual({
+      name: 'Website',
+      description: 'Reusable setup',
+      defaultProjectName: 'Website',
+      defaultProjectDescription: 'Launch',
+    })
+  })
+
+  it('creates a project from a template with explicit overrides', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => jsonResponse({
+      id: 'project-1',
+      workspaceId: 'workspace-1',
+      name: 'Northwind',
+      description: null,
+      status: 'ACTIVE',
+      createdByUserId: 'user-1',
+      createdAt: '2026-12-13T00:00:00Z',
+      updatedAt: '2026-12-13T00:00:00Z',
+      totalSubmittedDeliverables: 0,
+      approvedDeliverables: 0,
+      inReviewDeliverables: 0,
+      changesRequestedDeliverables: 0,
+      progressPercentage: 0,
+    }, 201))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await createStore().dispatch(workspaceApi.endpoints.createProjectFromTemplate.initiate({
+      workspaceId: 'workspace-1',
+      templateId: 'template-1',
+      changes: { name: 'Northwind', description: null },
+    })).unwrap()
+
+    const [input, init] = fetchMock.mock.calls[0] ?? []
+    const request = input instanceof Request
+      ? input
+      : new Request(input as RequestInfo, init)
+    expect(new URL(request.url).pathname)
+      .toBe('/api/workspaces/workspace-1/project-templates/template-1/projects')
+    expect(request.method).toBe('POST')
+    expect(await request.json()).toEqual({ name: 'Northwind', description: null })
+  })
 })
