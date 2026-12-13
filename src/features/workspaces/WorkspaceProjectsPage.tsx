@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { FolderKanban, Plus, Search } from 'lucide-react'
 import { useGetWorkspaceQuery, useListProjectsQuery } from './workspaceApi'
 import CreateProjectDialog from './CreateProjectDialog'
@@ -12,10 +12,12 @@ type ProjectSort = 'RECENT' | 'NAME'
 function WorkspaceProjectsPage() {
   const { workspaceId = '' } = useParams()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<StatusFilter>('ALL')
   const [sort, setSort] = useState<ProjectSort>('RECENT')
-  const [createOpen, setCreateOpen] = useState(false)
+  const initialTemplateId = searchParams.get('templateId') ?? undefined
+  const [createOpen, setCreateOpen] = useState(Boolean(initialTemplateId))
   const { currentData: workspace, isLoading: workspaceLoading, isError: workspaceError } =
     useGetWorkspaceQuery(workspaceId)
   const { currentData: projects = [], isLoading: projectsLoading, isError: projectsError } =
@@ -144,11 +146,24 @@ function WorkspaceProjectsPage() {
         <CreateProjectDialog
           workspaceId={workspaceId}
           open={createOpen}
-          onClose={() => setCreateOpen(false)}
+          onClose={() => {
+            setCreateOpen(false)
+            if (initialTemplateId) {
+              const next = new URLSearchParams(searchParams)
+              next.delete('templateId')
+              setSearchParams(next, { replace: true })
+            }
+          }}
           onCreated={(project: Project) => {
             setCreateOpen(false)
+            if (initialTemplateId) {
+              const next = new URLSearchParams(searchParams)
+              next.delete('templateId')
+              setSearchParams(next, { replace: true })
+            }
             navigate(`/workspaces/${workspaceId}/projects/${project.id}`)
           }}
+          initialTemplateId={initialTemplateId}
         />
       )}
     </PageFrame>

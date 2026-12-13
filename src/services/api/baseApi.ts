@@ -192,6 +192,7 @@ export const baseApi = createApi({
     'CurrentUser',
     'Workspace',
     'Project',
+    'ProjectTemplate',
     'WorkspaceMember',
     'ProjectMember',
     'Deliverable',
