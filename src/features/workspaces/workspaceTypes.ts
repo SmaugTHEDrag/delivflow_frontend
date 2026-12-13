@@ -58,6 +58,37 @@ export interface Project {
   progressPercentage: number
 }
 
+export interface ProjectTemplate {
+  id: string
+  workspaceId: string
+  name: string
+  description: string | null
+  defaultProjectName: string
+  defaultProjectDescription: string | null
+  createdByUserId: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CreateProjectTemplateRequest {
+  name: string
+  description: string | null
+  defaultProjectName: string
+  defaultProjectDescription: string | null
+}
+
+export interface UpdateProjectTemplateRequest {
+  name?: string
+  description?: string | null
+  defaultProjectName?: string
+  defaultProjectDescription?: string | null
+}
+
+export interface CreateProjectFromTemplateRequest {
+  name?: string | null
+  description?: string | null
+}
+
 export interface UpdateWorkspaceRequest {
   name?: string
   slug?: string
