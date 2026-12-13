@@ -32,26 +32,26 @@ function MemberList({
   roleOptions,
 }: MemberListProps) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="mb-4 flex items-center justify-between">
+    <section className="overflow-hidden rounded-xl border border-slate-200/90 bg-white">
+      <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-          <p className="mt-1 text-sm text-slate-500">{description}</p>
+          <h2 className="text-sm font-bold text-slate-950">{title}</h2>
+          <p className="mt-1 text-xs text-slate-500">{description}</p>
         </div>
-        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+        <span className="hidden rounded-md bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-600 sm:block">
           {members.length} {members.length === 1 ? 'member' : 'members'}
         </span>
       </div>
       {members.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-200 py-10 text-center text-sm text-slate-500">
+        <div className="py-12 text-center text-sm text-slate-500">
           No members assigned yet.
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="divide-y divide-slate-100">
           {members.map((member) => (
             <article
               key={member.userId}
-              className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-3"
+              className="flex min-w-0 items-center gap-3 px-5 py-3.5 hover:bg-slate-50"
             >
               {member.avatarUrl ? (
                 <img

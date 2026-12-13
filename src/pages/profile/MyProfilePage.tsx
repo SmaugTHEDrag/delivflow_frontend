@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { CheckCircle2, Mail, Pencil, UserRound } from 'lucide-react'
 import {
   useGetCurrentUserQuery,
   useUpdateMyProfileMutation,
 } from '@/features/auth/authApi'
+import { PageFrame, PageHeader, Surface } from '@/components/AuthenticatedPage'
 
 function getInitials(firstName: string | null, lastName: string | null, username: string | null) {
   const names = [firstName, lastName].filter((value): value is string => Boolean(value?.trim()))
@@ -70,17 +70,15 @@ export default function MyProfilePage() {
   }
 
   return (
-    <main className="px-5 py-7 md:px-8">
-      <nav aria-label="Breadcrumb" className="text-sm text-blue-600">
-        <Link to="/dashboard" className="hover:underline">Home</Link>
-        <span className="px-2 text-slate-400" aria-hidden="true">/</span>
-        <span className="text-slate-700">My Profile</span>
-      </nav>
-      <h1 className="mt-3 text-2xl font-bold text-slate-900">My Profile</h1>
-      <p className="mt-1 text-sm text-slate-500">Manage your personal information and profile details.</p>
+    <PageFrame maxWidth="980px">
+      <PageHeader
+        eyebrow="Account"
+        title="My Profile"
+        description="Personal identity and contact details for this account."
+      />
 
-      <section className="mt-7 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex items-center gap-5 px-6 py-6 md:px-8">
+      <Surface className="overflow-hidden">
+        <div className="flex items-center gap-4 border-b border-slate-100 px-5 py-5 md:px-6">
           {profile.avatarUrl ? (
             <img src={profile.avatarUrl} alt="" className="h-24 w-24 rounded-lg border border-slate-200 object-cover" />
           ) : (
@@ -88,9 +86,9 @@ export default function MyProfilePage() {
               {getInitials(profile.firstName, profile.lastName, profile.username)}
             </div>
           )}
-          <div>
-            <h2 className="text-xl font-bold text-slate-900">{fullName}</h2>
-            <p className="mt-1 text-sm text-slate-500">Personal profile</p>
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-wide text-slate-400">Signed-in user</p>
+            <h2 className="mt-1 truncate text-lg font-bold text-slate-950">{fullName}</h2>
           </div>
         </div>
 
@@ -149,7 +147,7 @@ export default function MyProfilePage() {
           </form>
         ) : (
           <div className="border-t border-slate-100 px-6 py-6 md:px-8">
-            <dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+            <dl className="grid divide-y divide-slate-100 sm:grid-cols-2 sm:divide-y-0 sm:divide-x">
               <ProfileField icon={<UserRound size={17} />} label="First name" value={profile.firstName || '—'} />
               <ProfileField icon={<UserRound size={17} />} label="Last name" value={profile.lastName || '—'} />
               <ProfileField icon={<Mail size={17} />} label="Email address" value={profile.email || '—'} />
@@ -169,8 +167,8 @@ export default function MyProfilePage() {
             </div>
           </div>
         )}
-      </section>
-    </main>
+      </Surface>
+    </PageFrame>
   )
 }
 

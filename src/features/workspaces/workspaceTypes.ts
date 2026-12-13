@@ -51,6 +51,11 @@ export interface Project {
   createdByUserId: string
   createdAt: string
   updatedAt: string
+  totalSubmittedDeliverables: number
+  approvedDeliverables: number
+  inReviewDeliverables: number
+  changesRequestedDeliverables: number
+  progressPercentage: number
 }
 
 export interface UpdateWorkspaceRequest {

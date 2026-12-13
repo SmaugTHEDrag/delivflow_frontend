@@ -20,7 +20,12 @@ function DashboardShell() {
   )
   const [logout, { isLoading: isLoggingOut }] = useLogoutMutation()
   const { data: notificationSummary } = useGetUnreadNotificationsQuery(undefined, { pollingInterval: 30000 })
-  const { data: notifications = [] } = useListNotificationsQuery(undefined, { pollingInterval: 30000 })
+  const {
+    data: notifications = [],
+    isLoading: notificationsLoading,
+    isError: notificationsError,
+    refetch: refetchNotifications,
+  } = useListNotificationsQuery(undefined, { pollingInterval: 30000 })
   const [markRead] = useMarkNotificationReadMutation()
   const [markAllRead] = useMarkAllNotificationsReadMutation()
 
@@ -136,7 +141,16 @@ function DashboardShell() {
                   </button>
                 </div>
                 <div className="max-h-96 overflow-y-auto p-2">
-                  {notifications.length === 0 ? (
+                  {notificationsLoading ? (
+                    <p className="px-3 py-5 text-center text-sm text-slate-500">Loading notifications...</p>
+                  ) : notificationsError ? (
+                    <div className="px-3 py-5 text-center">
+                      <p className="text-sm text-red-700">Notifications could not be loaded.</p>
+                      <button type="button" onClick={() => void refetchNotifications()} className="mt-2 text-xs font-semibold text-blue-700 hover:underline">
+                        Try again
+                      </button>
+                    </div>
+                  ) : notifications.length === 0 ? (
                     <p className="px-3 py-5 text-center text-sm text-slate-500">No notifications</p>
                   ) : notifications.map((notification) => (
                     <button
@@ -145,7 +159,11 @@ function DashboardShell() {
                       onClick={() => {
                         void markRead(notification.id)
                         if (notification.workspaceId && notification.projectId) {
-                          navigate(`/workspaces/${notification.workspaceId}/projects/${notification.projectId}/deliverables`)
+                            if (notification.referenceType === 'DELIVERABLE' && notification.referenceId) {
+                              navigate(`/workspaces/${notification.workspaceId}/projects/${notification.projectId}/deliverables/${notification.referenceId}`)
+                            } else {
+                              navigate(`/workspaces/${notification.workspaceId}/projects/${notification.projectId}/overview`)
+                            }
                         } else if (workspaceId && projectId) {
                           navigate(`/workspaces/${workspaceId}/projects/${projectId}/deliverables`)
                         } else {
@@ -156,6 +174,9 @@ function DashboardShell() {
                     >
                       <p className="text-sm font-semibold text-slate-800">{notification.title}</p>
                       {notification.body && <p className="mt-1 text-xs text-slate-600">{notification.body}</p>}
+                      <time className="mt-1 block text-[11px] text-slate-400">
+                        {new Date(notification.createdAt).toLocaleString()}
+                      </time>
                     </button>
                   ))}
                 </div>

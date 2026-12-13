@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { useGetCurrentUserQuery } from '@/features/auth/authApi'
 import { useGetWorkspaceQuery, useGetProjectQuery, useListProjectMembersQuery, useArchiveProjectMutation, useUpdateProjectMutation } from './workspaceApi'
 import type { Member } from './workspaceTypes'
+import { PageFrame, PageHeader, Surface, StatusBadge } from '@/components/AuthenticatedPage'
 
 const projectSchema = z.object({
   name: z.string().trim().min(1, 'Enter a project name.').max(200, 'Use 200 characters or fewer.'),
@@ -69,9 +70,22 @@ function ProjectDetailsPage() {
   }
 
   return (
-    <main className="mx-auto max-w-[1180px] px-5 py-8 md:px-8">
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
-        <h2 className="font-semibold text-slate-900">Project information</h2>
+    <PageFrame maxWidth="980px">
+      <PageHeader
+        eyebrow="Project"
+        title="Details"
+        description="Identity, description, and archive controls."
+        actions={<StatusBadge tone={project.status === 'COMPLETED' ? 'emerald' : project.status === 'ON_HOLD' ? 'amber' : project.status === 'ARCHIVED' ? 'slate' : 'blue'}>{project.status.replaceAll('_', ' ')}</StatusBadge>}
+      />
+      <div className="grid gap-5 md:grid-cols-[220px_minmax(0,1fr)]">
+        <nav className="hidden border-l border-slate-200 pl-4 md:block" aria-label="Project detail sections">
+          <a href="#project-information" className="-ml-[17px] block border-l-2 border-slate-950 py-2 pl-3 text-sm font-bold text-slate-950">Information</a>
+          {canManage && !isArchived && <a href="#project-danger" className="mt-1 block py-2 pl-3 text-sm font-medium text-slate-500 hover:text-slate-900">Danger zone</a>}
+        </nav>
+        <div className="space-y-5">
+      <Surface id="project-information" className="p-5 md:p-6">
+        <h2 className="text-sm font-bold text-slate-950">Project information</h2>
+        <p className="mt-1 text-xs text-slate-500">Changes are visible throughout this workspace.</p>
         <form key={project.id} onSubmit={submit} className="mt-4 space-y-4">
           <label className="block text-sm font-medium text-slate-700">
             Name
@@ -90,9 +104,9 @@ function ProjectDetailsPage() {
             </button>
           )}
         </form>
-      </section>
+      </Surface>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+      <div id="project-danger" className="mt-5 flex flex-wrap items-center justify-between gap-3">
         {canManage && !isArchived && (
           <button
             type="button"
@@ -109,7 +123,9 @@ function ProjectDetailsPage() {
           </button>
         )}
       </div>
-    </main>
+        </div>
+      </div>
+    </PageFrame>
   )
 }
 

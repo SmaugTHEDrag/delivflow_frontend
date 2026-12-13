@@ -15,6 +15,7 @@ import {
   useRemoveWorkspaceMemberMutation,
   useUpdateWorkspaceMemberRoleMutation,
 } from './workspaceApi'
+import { PageFrame, PageHeader } from '@/components/AuthenticatedPage'
 
 function WorkspaceMembersPage() {
   const { workspaceId = '' } = useParams()
@@ -36,25 +37,22 @@ function WorkspaceMembersPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1180px] px-5 py-8 md:px-8">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Workspace members</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            {isLoading ? 'Loading workspace access...' : `${members.length} ${members.length === 1 ? 'person' : 'people'} with workspace access`}
-          </p>
-        </div>
-        {canManage && (
+    <PageFrame>
+      <PageHeader
+        eyebrow="Workspace"
+        title="Members"
+        description={isLoading ? 'Loading workspace access...' : `${members.length} ${members.length === 1 ? 'person' : 'people'} with workspace access`}
+        actions={canManage ? (
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700"
+            className="flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
           >
             <Plus size={18} />
             Add member
           </button>
-        )}
-      </div>
+        ) : undefined}
+      />
       {isLoading && <div className="rounded-2xl bg-white p-10 text-center text-sm text-slate-500">Loading members...</div>}
       {isError && <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">Members could not be loaded.</div>}
       {(updateState.isError || removeState.isError) && (
@@ -105,7 +103,7 @@ function WorkspaceMembersPage() {
           }).unwrap().then(() => setOpen(false)).catch(() => undefined)
         }}
       />}
-    </div>
+    </PageFrame>
   )
 }
 
