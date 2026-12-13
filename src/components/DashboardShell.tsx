@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom'
-import { Bell, FolderKanban, LayoutDashboard, LogOut, Settings, UserRound, Users } from 'lucide-react'
+import { Bell, Copy, FolderKanban, LayoutDashboard, LogOut, Settings, UserRound, Users } from 'lucide-react'
 import { useGetProjectQuery, useListWorkspacesQuery } from '@/features/workspaces/workspaceApi'
 import { useGetCurrentUserQuery, useLogoutMutation } from '@/features/auth/authApi'
 import {
@@ -83,6 +83,7 @@ function DashboardShell() {
             <>
               <NavItem to={`/workspaces/${workspace.id}/overview`} icon={<LayoutDashboard size={18} />} label="Overview" />
               <NavItem to={`/workspaces/${workspace.id}/projects`} icon={<FolderKanban size={18} />} label="Projects" />
+              <NavItem to={`/workspaces/${workspace.id}/project-templates`} icon={<Copy size={18} />} label="Project templates" />
               <NavItem to={`/workspaces/${workspace.id}/members`} icon={<Users size={18} />} label="Workspace members" />
               <NavItem to={`/workspaces/${workspace.id}/settings`} icon={<Settings size={18} />} label="Settings" />
             </>

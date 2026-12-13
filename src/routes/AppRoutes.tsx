@@ -13,6 +13,8 @@ import WorkspaceSettingsPage from '@/features/workspaces/WorkspaceSettingsPage'
 import ProjectDetailsPage from '@/features/workspaces/ProjectDetailsPage'
 import ProjectOverviewPage from '@/features/workspaces/ProjectOverviewPage'
 import WorkspaceProjectsPage from '@/features/workspaces/WorkspaceProjectsPage'
+import ProjectTemplatesPage from '@/features/workspaces/ProjectTemplatesPage'
+import ProjectTemplateDetailsPage from '@/features/workspaces/ProjectTemplateDetailsPage'
 import MyProfilePage from '@/pages/profile/MyProfilePage'
 import ProjectDeliverablesPage from '@/features/workspaces/ProjectDeliverablesPage'
 import ProjectActivityPage from '@/features/workspaces/ProjectActivityPage'
@@ -76,6 +78,8 @@ function AppRoutes() {
         <Route path="/workspaces/:workspaceId" element={<DashboardPage />} />
         <Route path="/workspaces/:workspaceId/overview" element={<WorkspaceOverviewPage />} />
         <Route path="/workspaces/:workspaceId/projects" element={<WorkspaceProjectsPage />} />
+        <Route path="/workspaces/:workspaceId/project-templates" element={<ProjectTemplatesPage />} />
+        <Route path="/workspaces/:workspaceId/project-templates/:templateId" element={<ProjectTemplateDetailsPage />} />
         <Route path="/workspaces/:workspaceId/members" element={<WorkspaceMembersPage />} />
         <Route path="/workspaces/:workspaceId/settings" element={<WorkspaceSettingsPage />} />
         <Route path="/workspaces/:workspaceId/projects/:projectId" element={<ProjectDetailsPage />} />
