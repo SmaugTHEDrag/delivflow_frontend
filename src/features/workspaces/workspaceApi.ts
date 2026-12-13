@@ -2,10 +2,14 @@ import { baseApi } from '@/services/api/baseApi'
 import type {
   Member,
   Project,
+  ProjectTemplate,
   ProjectRole,
   Workspace,
   WorkspaceRole,
   UpdateProjectRequest,
+  CreateProjectTemplateRequest,
+  CreateProjectFromTemplateRequest,
+  UpdateProjectTemplateRequest,
   UpdateWorkspaceRequest,
 } from './workspaceTypes'
 
@@ -85,6 +89,133 @@ export const workspaceApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: (_result, _error, { workspaceId }) => [
         { type: 'Project', id: `WORKSPACE_${workspaceId}` },
+      ],
+    }),
+    listProjectTemplates: build.query<ProjectTemplate[], string>({
+      query: (workspaceId) =>
+        `/api/workspaces/${workspaceId}/project-templates`,
+      providesTags: (result, _error, workspaceId) =>
+        result
+          ? [
+              ...result.map(({ id }) => ({
+                type: 'ProjectTemplate' as const,
+                id: `${workspaceId}_${id}`,
+              })),
+              {
+                type: 'ProjectTemplate' as const,
+                id: `WORKSPACE_${workspaceId}`,
+              },
+            ]
+          : [{
+              type: 'ProjectTemplate' as const,
+              id: `WORKSPACE_${workspaceId}`,
+            }],
+    }),
+    getProjectTemplate: build.query<
+      ProjectTemplate,
+      { workspaceId: string; templateId: string }
+    >({
+      query: ({ workspaceId, templateId }) =>
+        `/api/workspaces/${workspaceId}/project-templates/${templateId}`,
+      providesTags: (_result, _error, { workspaceId, templateId }) => [
+        {
+          type: 'ProjectTemplate',
+          id: `${workspaceId}_${templateId}`,
+        },
+      ],
+    }),
+    createProjectTemplate: build.mutation<
+      ProjectTemplate,
+      { workspaceId: string; changes: CreateProjectTemplateRequest }
+    >({
+      query: ({ workspaceId, changes }) => ({
+        url: `/api/workspaces/${workspaceId}/project-templates`,
+        method: 'POST',
+        body: changes,
+      }),
+      invalidatesTags: (_result, _error, { workspaceId }) => [
+        {
+          type: 'ProjectTemplate',
+          id: `WORKSPACE_${workspaceId}`,
+        },
+      ],
+    }),
+    updateProjectTemplate: build.mutation<
+      ProjectTemplate,
+      {
+        workspaceId: string
+        templateId: string
+        changes: UpdateProjectTemplateRequest
+      }
+    >({
+      query: ({ workspaceId, templateId, changes }) => ({
+        url: `/api/workspaces/${workspaceId}/project-templates/${templateId}`,
+        method: 'PATCH',
+        body: changes,
+      }),
+      invalidatesTags: (_result, _error, { workspaceId, templateId }) => [
+        {
+          type: 'ProjectTemplate',
+          id: `${workspaceId}_${templateId}`,
+        },
+        {
+          type: 'ProjectTemplate',
+          id: `WORKSPACE_${workspaceId}`,
+        },
+      ],
+    }),
+    duplicateProjectTemplate: build.mutation<
+      ProjectTemplate,
+      { workspaceId: string; templateId: string }
+    >({
+      query: ({ workspaceId, templateId }) => ({
+        url: `/api/workspaces/${workspaceId}/project-templates/${templateId}/duplicate`,
+        method: 'POST',
+      }),
+      invalidatesTags: (_result, _error, { workspaceId }) => [
+        {
+          type: 'ProjectTemplate',
+          id: `WORKSPACE_${workspaceId}`,
+        },
+      ],
+    }),
+    deleteProjectTemplate: build.mutation<
+      void,
+      { workspaceId: string; templateId: string }
+    >({
+      query: ({ workspaceId, templateId }) => ({
+        url: `/api/workspaces/${workspaceId}/project-templates/${templateId}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: (_result, _error, { workspaceId, templateId }) => [
+        {
+          type: 'ProjectTemplate',
+          id: `${workspaceId}_${templateId}`,
+        },
+        {
+          type: 'ProjectTemplate',
+          id: `WORKSPACE_${workspaceId}`,
+        },
+      ],
+    }),
+    createProjectFromTemplate: build.mutation<
+      Project,
+      {
+        workspaceId: string
+        templateId: string
+        changes: CreateProjectFromTemplateRequest
+      }
+    >({
+      query: ({ workspaceId, templateId, changes }) => ({
+        url: `/api/workspaces/${workspaceId}/project-templates/${templateId}/projects`,
+        method: 'POST',
+        body: changes,
+      }),
+      invalidatesTags: (_result, _error, { workspaceId }) => [
+        {
+          type: 'Project',
+          id: `WORKSPACE_${workspaceId}`,
+        },
       ],
     }),
     getProject: build.query<Project, { workspaceId: string; projectId: string }>({
@@ -228,6 +359,13 @@ export const {
   useCreateWorkspaceMutation,
   useListProjectsQuery,
   useCreateProjectMutation,
+  useListProjectTemplatesQuery,
+  useGetProjectTemplateQuery,
+  useCreateProjectTemplateMutation,
+  useUpdateProjectTemplateMutation,
+  useDuplicateProjectTemplateMutation,
+  useDeleteProjectTemplateMutation,
+  useCreateProjectFromTemplateMutation,
   useGetProjectQuery,
   useUpdateProjectMutation,
   useArchiveProjectMutation,
