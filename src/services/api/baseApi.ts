@@ -199,6 +199,8 @@ export const baseApi = createApi({
     'Comment',
     'Activity',
     'Notification',
+    'Invoice',
+    'Payment',
   ],
   endpoints: () => ({}),
 })
