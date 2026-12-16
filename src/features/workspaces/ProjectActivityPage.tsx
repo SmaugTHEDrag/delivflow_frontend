@@ -22,6 +22,14 @@ function actionDescription(activity: { action: string }) {
     DELIVERABLE_COMMENTED: 'Comment added',
     DELIVERABLE_APPROVED: 'Deliverable approved',
     DELIVERABLE_CHANGES_REQUESTED: 'Changes requested',
+    INVOICE_CREATED: 'Invoice draft created',
+    INVOICE_UPDATED: 'Invoice details updated',
+    INVOICE_DELETED: 'Invoice draft deleted',
+    INVOICE_ISSUED: 'Invoice issued',
+    INVOICE_VOIDED: 'Invoice voided',
+    INVOICE_ITEM_ADDED: 'Invoice item added',
+    INVOICE_ITEM_UPDATED: 'Invoice item updated',
+    INVOICE_ITEM_REMOVED: 'Invoice item removed',
   }
   return descriptions[activity.action] ?? actionLabel(activity.action)
 }

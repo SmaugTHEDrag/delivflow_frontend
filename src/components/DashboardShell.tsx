@@ -239,6 +239,7 @@ function DashboardShell() {
             <nav aria-label="Project navigation" className="mt-3 flex gap-5 overflow-x-auto">
               <ProjectTab to={`/workspaces/${workspaceId}/projects/${projectId}/overview`} label="Overview" />
               <ProjectTab to={`/workspaces/${workspaceId}/projects/${projectId}/deliverables`} label="Deliverables" />
+              <ProjectTab to={`/workspaces/${workspaceId}/projects/${projectId}/invoices`} label="Invoices" />
               <ProjectTab to={`/workspaces/${workspaceId}/projects/${projectId}/activity`} label="Activity" />
               <ProjectTab to={`/workspaces/${workspaceId}/projects/${projectId}/members`} label="Members" />
               <ProjectTab to={`/workspaces/${workspaceId}/projects/${projectId}`} label="Details" />

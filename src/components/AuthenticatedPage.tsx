@@ -58,9 +58,11 @@ export function Surface({
 export function StatusBadge({
   children,
   tone = 'slate',
+  tooltip,
 }: {
   children: ReactNode
   tone?: 'slate' | 'blue' | 'emerald' | 'amber' | 'red'
+  tooltip?: string
 }) {
   const classes = {
     slate: 'bg-slate-100 text-slate-600',
@@ -70,8 +72,42 @@ export function StatusBadge({
     red: 'bg-red-50 text-red-700',
   }
   return (
-    <span className={`inline-flex whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold ${classes[tone]}`}>
+    <span
+      tabIndex={tooltip ? 0 : undefined}
+      aria-label={tooltip ? `${typeof children === 'string' ? children : ''}. ${tooltip}` : undefined}
+      className={`group relative inline-flex whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold ${classes[tone]}`}
+    >
       {children}
+      {tooltip && (
+        <span
+          role="tooltip"
+          className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 hidden w-max max-w-64 -translate-x-1/2 rounded-md bg-slate-950 px-3 py-2 text-left text-xs font-normal normal-case leading-5 text-white shadow-lg group-hover:block group-focus-within:block group-focus:block"
+        >
+          {tooltip}
+        </span>
+      )}
+    </span>
+  )
+}
+
+export function Tooltip({
+  children,
+  text,
+  className = '',
+}: {
+  children: ReactNode
+  text: string
+  className?: string
+}) {
+  return (
+    <span tabIndex={0} className={`group relative inline-flex ${className}`}>
+      {children}
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 hidden w-max max-w-72 -translate-x-1/2 rounded-md bg-slate-950 px-3 py-2 text-left text-xs font-normal normal-case leading-5 text-white shadow-lg group-hover:block group-focus-within:block group-focus:block"
+      >
+        {text}
+      </span>
     </span>
   )
 }
