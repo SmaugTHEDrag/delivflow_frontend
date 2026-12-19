@@ -135,3 +135,16 @@ export interface UpdateInvoiceItemRequest {
   quantity?: string
   unitPrice?: string
 }
+
+export interface WorkspaceFinancialInsights {
+  totalInvoiced: string | number
+  totalPaid: string | number
+  outstandingBalance: string | number
+  unpaidInvoiceCount: number
+  partiallyPaidInvoiceCount: number
+  paidInvoiceCount: number
+  overdueInvoiceCount: number
+  currencyCode: InvoiceCurrency
+  mixedCurrencies: boolean
+  excludedCurrencyCodes: string[]
+}

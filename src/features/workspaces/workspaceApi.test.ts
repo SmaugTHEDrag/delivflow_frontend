@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import authReducer, { setAccessToken } from '@/features/auth/authSlice'
 import { baseApi } from '@/services/api/baseApi'
 import { workspaceApi } from './workspaceApi'
+import { deliverableApi } from './deliverableApi'
+import { invoiceApi } from './invoiceApi'
 
 function createStore() {
   const store = configureStore({
@@ -30,6 +32,96 @@ afterEach(() => {
 })
 
 describe('workspace API integration', () => {
+  it('fetches deliverable insights and workspace activity', async () => {
+    const store = createStore()
+    const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+      const request = input instanceof Request
+        ? input
+        : new Request(input as RequestInfo, init)
+      if (request.url.endsWith('/deliverable-insights')) {
+        return jsonResponse({
+          totalDeliverables: 10,
+          draftDeliverables: 2,
+          inReviewDeliverables: 3,
+          changesRequestedDeliverables: 1,
+          approvedDeliverables: 4,
+          archivedDeliverables: 0,
+          pendingClientReviews: 3,
+        })
+      }
+      if (request.url.endsWith('/activity')) return jsonResponse([])
+      return jsonResponse([])
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const insights = await store.dispatch(
+      deliverableApi.endpoints.getWorkspaceDeliverableInsights.initiate('workspace-1'),
+    ).unwrap()
+    await store.dispatch(
+      deliverableApi.endpoints.listWorkspaceActivity.initiate('workspace-1'),
+    ).unwrap()
+
+    expect(insights.totalDeliverables).toBe(10)
+    expect(insights.pendingClientReviews).toBe(3)
+    expect(fetchMock.mock.calls.some(([input]) => {
+      const requestUrl = input instanceof Request ? input.url : String(input)
+      return new URL(requestUrl).pathname === '/api/workspaces/workspace-1/activity'
+    })).toBe(true)
+  })
+
+  it('fetches financial insights for an authorized workspace role', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => jsonResponse({
+      totalInvoiced: '1000000.00',
+      totalPaid: '400000.00',
+      outstandingBalance: '600000.00',
+      unpaidInvoiceCount: 0,
+      partiallyPaidInvoiceCount: 1,
+      paidInvoiceCount: 0,
+      overdueInvoiceCount: 1,
+      currencyCode: 'VND',
+      mixedCurrencies: false,
+      excludedCurrencyCodes: [],
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await createStore().dispatch(
+      invoiceApi.endpoints.getWorkspaceFinancialInsights.initiate('workspace-1'),
+    ).unwrap()
+
+    expect(result.outstandingBalance).toBe('600000.00')
+    expect(result.currencyCode).toBe('VND')
+  })
+
+  it('fetches workspace project statistics with workspace scope', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => jsonResponse({
+      totalProjects: 10,
+      activeProjects: 3,
+      completedProjects: 2,
+      onHoldProjects: 1,
+      archivedProjects: 4,
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await createStore().dispatch(
+      workspaceApi.endpoints.getWorkspaceStatistics.initiate('workspace-1'),
+    ).unwrap()
+
+    expect(result).toEqual({
+      totalProjects: 10,
+      activeProjects: 3,
+      completedProjects: 2,
+      onHoldProjects: 1,
+      archivedProjects: 4,
+    })
+    const [input, init] = fetchMock.mock.calls[0] ?? []
+    const request = input instanceof Request
+      ? input
+      : new Request(input as RequestInfo, init)
+    expect(new URL(request.url).pathname)
+      .toBe('/api/workspaces/workspace-1/statistics')
+    expect(request.method).toBe('GET')
+  })
+
   it('creates a workspace using the backend request shape', async () => {
     const fetchMock = vi.fn<typeof fetch>(async () => jsonResponse({
       id: 'workspace-1',

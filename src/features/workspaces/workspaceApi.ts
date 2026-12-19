@@ -6,6 +6,7 @@ import type {
   ProjectRole,
   Workspace,
   WorkspaceRole,
+  WorkspaceStatistics,
   UpdateProjectRequest,
   CreateProjectTemplateRequest,
   CreateProjectFromTemplateRequest,
@@ -29,6 +30,11 @@ export const workspaceApi = baseApi.injectEndpoints({
       query: (workspaceId) => `/api/workspaces/${workspaceId}`,
       providesTags: (_result, _error, workspaceId) =>
         [{ type: 'Workspace', id: workspaceId }],
+    }),
+    getWorkspaceStatistics: build.query<WorkspaceStatistics, string>({
+      query: (workspaceId) => `/api/workspaces/${workspaceId}/statistics`,
+      providesTags: (_result, _error, workspaceId) =>
+        [{ type: 'Project', id: `WORKSPACE_${workspaceId}` }],
     }),
     updateWorkspace: build.mutation<
       Workspace,
@@ -354,6 +360,7 @@ export const workspaceApi = baseApi.injectEndpoints({
 export const {
   useListWorkspacesQuery,
   useGetWorkspaceQuery,
+  useGetWorkspaceStatisticsQuery,
   useUpdateWorkspaceMutation,
   useArchiveWorkspaceMutation,
   useCreateWorkspaceMutation,

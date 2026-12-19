@@ -81,3 +81,13 @@ export interface Notification {
   createdAt: string
   readAt: string | null
 }
+
+export interface WorkspaceDeliverableInsights {
+  totalDeliverables: number
+  draftDeliverables: number
+  inReviewDeliverables: number
+  changesRequestedDeliverables: number
+  approvedDeliverables: number
+  archivedDeliverables: number
+  pendingClientReviews: number
+}

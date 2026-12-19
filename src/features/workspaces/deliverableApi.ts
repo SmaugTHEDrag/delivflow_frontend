@@ -4,10 +4,21 @@ import type {
   Comment,
   Deliverable,
   Notification,
+  WorkspaceDeliverableInsights,
 } from './deliverableTypes'
 
 export const deliverableApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
+    getWorkspaceDeliverableInsights: build.query<WorkspaceDeliverableInsights, string>({
+      query: (workspaceId) => `/api/workspaces/${workspaceId}/deliverable-insights`,
+      providesTags: (_result, _error, workspaceId) =>
+        [{ type: 'Deliverable', id: `WORKSPACE_${workspaceId}` }],
+    }),
+    listWorkspaceActivity: build.query<Activity[], string>({
+      query: (workspaceId) => `/api/workspaces/${workspaceId}/activity`,
+      providesTags: (_result, _error, workspaceId) =>
+        [{ type: 'Activity', id: `WORKSPACE_${workspaceId}` }],
+    }),
     listDeliverables: build.query<
       Deliverable[],
       { workspaceId: string; projectId: string }
@@ -174,6 +185,8 @@ export const deliverableApi = baseApi.injectEndpoints({
 })
 
 export const {
+  useGetWorkspaceDeliverableInsightsQuery,
+  useListWorkspaceActivityQuery,
   useListDeliverablesQuery,
   useGetDeliverableQuery,
   useCreateDeliverableMutation,
