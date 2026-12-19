@@ -32,6 +32,38 @@ afterEach(() => {
 })
 
 describe('workspace API integration', () => {
+  it('creates and lists workspace invitations with secure backend request shapes', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+      const request = input instanceof Request ? input : new Request(input as RequestInfo, init)
+      if (request.method === 'POST') {
+        return jsonResponse({
+          id: 'invitation-1',
+          email: 'member@example.com',
+          role: 'MEMBER',
+          status: 'PENDING',
+          expiresAt: '2026-12-26T00:00:00Z',
+          createdAt: '2026-12-19T00:00:00Z',
+          invitationToken: 'secure-token',
+        }, 201)
+      }
+      return jsonResponse([])
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const store = createStore()
+
+    await store.dispatch(workspaceApi.endpoints.createWorkspaceInvitation.initiate({
+      workspaceId: 'workspace-1',
+      changes: { email: 'member@example.com', role: 'MEMBER' },
+    })).unwrap()
+    await store.dispatch(workspaceApi.endpoints.listWorkspaceInvitations.initiate('workspace-1')).unwrap()
+
+    const postRequest = fetchMock.mock.calls
+      .map(([input, init]) => input instanceof Request ? input : new Request(input as RequestInfo, init))[0]
+    expect(new URL(postRequest.url).pathname).toBe('/api/workspaces/workspace-1/invitations')
+    expect(postRequest.method).toBe('POST')
+    expect(await postRequest.json()).toEqual({ email: 'member@example.com', role: 'MEMBER' })
+  })
+
   it('fetches deliverable insights and workspace activity', async () => {
     const store = createStore()
     const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
@@ -247,5 +279,45 @@ describe('workspace API integration', () => {
       .toBe('/api/workspaces/workspace-1/project-templates/template-1/projects')
     expect(request.method).toBe('POST')
     expect(await request.json()).toEqual({ name: 'Northwind', description: null })
+  })
+
+  it('gets and updates notification preferences', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+      const request = input instanceof Request ? input : new Request(input as RequestInfo, init)
+      if (request.method === 'PATCH') {
+        return jsonResponse({
+          projectActivity: false,
+          deliverableUpdates: true,
+          clientReviews: true,
+          invoiceUpdates: false,
+          workspaceActivity: true,
+        })
+      }
+      return jsonResponse({
+        projectActivity: true,
+        deliverableUpdates: true,
+        clientReviews: true,
+        invoiceUpdates: true,
+        workspaceActivity: true,
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const store = createStore()
+
+    await store.dispatch(deliverableApi.endpoints.getNotificationPreferences.initiate()).unwrap()
+    await store.dispatch(deliverableApi.endpoints.updateNotificationPreferences.initiate({
+      projectActivity: false,
+      invoiceUpdates: false,
+    })).unwrap()
+
+    const patchCall = fetchMock.mock.calls.find(([input, init]) => {
+      const request = input instanceof Request ? input : new Request(input as RequestInfo, init)
+      return request.method === 'PATCH'
+    })
+    expect(patchCall).toBeTruthy()
+    const [input, init] = patchCall ?? []
+    const request = input instanceof Request ? input : new Request(input as RequestInfo, init)
+    expect(new URL(request.url).pathname).toBe('/api/notification-preferences')
+    expect(await request.json()).toEqual({ projectActivity: false, invoiceUpdates: false })
   })
 })

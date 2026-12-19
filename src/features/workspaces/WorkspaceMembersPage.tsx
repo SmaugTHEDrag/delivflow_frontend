@@ -10,12 +10,15 @@ import {
 } from './workspaceTypes'
 import {
   useAddWorkspaceMemberMutation,
+  useCancelWorkspaceInvitationMutation,
+  useCreateWorkspaceInvitationMutation,
   useGetWorkspaceQuery,
+  useListWorkspaceInvitationsQuery,
   useListWorkspaceMembersQuery,
   useRemoveWorkspaceMemberMutation,
   useUpdateWorkspaceMemberRoleMutation,
 } from './workspaceApi'
-import { PageFrame, PageHeader } from '@/components/AuthenticatedPage'
+import { PageFrame, PageHeader, Surface } from '@/components/AuthenticatedPage'
 
 function WorkspaceMembersPage() {
   const { workspaceId = '' } = useParams()
@@ -25,6 +28,13 @@ function WorkspaceMembersPage() {
   const [addMember, addState] = useAddWorkspaceMemberMutation()
   const [updateRole, updateState] = useUpdateWorkspaceMemberRoleMutation()
   const [removeMember, removeState] = useRemoveWorkspaceMemberMutation()
+  const { currentData: invitations = [], isLoading: invitationsLoading, isError: invitationsError } =
+    useListWorkspaceInvitationsQuery(workspaceId)
+  const [createInvitation, invitationState] = useCreateWorkspaceInvitationMutation()
+  const [cancelInvitation, cancelState] = useCancelWorkspaceInvitationMutation()
+  const [inviteEmail, setInviteEmail] = useState('')
+  const [inviteRole, setInviteRole] = useState<WorkspaceRole>('MEMBER')
+  const [invitationFeedback, setInvitationFeedback] = useState('')
 
   const canManage = workspace?.currentUserRole === 'OWNER' || workspace?.currentUserRole === 'ADMIN'
 
@@ -86,6 +96,80 @@ function WorkspaceMembersPage() {
             }
           }}
         />
+      )}
+      {canManage && (
+        <Surface className="mt-5 p-5 md:p-6">
+          <h2 className="text-sm font-bold text-slate-950">Invitations</h2>
+          <p className="mt-1 text-xs text-slate-500">Invite a user to join this workspace. No email is sent unless an email provider is configured.</p>
+          <form
+            className="mt-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_150px_auto]"
+            onSubmit={(event) => {
+              event.preventDefault()
+              setInvitationFeedback('')
+              void createInvitation({
+                workspaceId,
+                changes: { email: inviteEmail.trim(), role: inviteRole },
+              }).unwrap()
+                .then(() => {
+                  setInviteEmail('')
+                  setInvitationFeedback('Invitation created.')
+                })
+                .catch((error: unknown) => setInvitationFeedback(errorMessage(error)))
+            }}
+          >
+            <input
+              type="email"
+              required
+              value={inviteEmail}
+              onChange={(event) => setInviteEmail(event.target.value)}
+              placeholder="name@company.com"
+              aria-label="Invitee email"
+              className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            />
+            <select
+              value={inviteRole}
+              onChange={(event) => setInviteRole(event.target.value as WorkspaceRole)}
+              aria-label="Invitation role"
+              className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none"
+            >
+              <option value="MEMBER">Member</option>
+              <option value="ADMIN">Admin</option>
+            </select>
+            <button type="submit" disabled={invitationState.isLoading} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60">
+              {invitationState.isLoading ? 'Creating...' : 'Create invitation'}
+            </button>
+          </form>
+          {invitationFeedback && <p role="status" className="mt-3 text-sm text-slate-600">{invitationFeedback}</p>}
+          <div className="mt-5 border-t border-slate-100 pt-4">
+            {invitationsLoading && <p className="text-sm text-slate-500">Loading invitations...</p>}
+            {invitationsError && <p role="alert" className="text-sm text-red-700">Invitations could not be loaded.</p>}
+            {!invitationsLoading && !invitationsError && invitations.length === 0 && (
+              <p className="text-sm text-slate-500">No pending invitations.</p>
+            )}
+            <div className="space-y-2">
+              {invitations.map((invitation) => (
+                <div key={invitation.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-3">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">{invitation.email}</p>
+                    <p className="mt-1 text-xs text-slate-500">{invitation.role} · Pending · Expires {new Date(invitation.expiresAt).toLocaleString()}</p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={cancelState.isLoading}
+                    onClick={() => {
+                      void cancelInvitation({ workspaceId, invitationId: invitation.id }).unwrap()
+                        .then(() => setInvitationFeedback('Invitation cancelled.'))
+                        .catch((error: unknown) => setInvitationFeedback(errorMessage(error)))
+                    }}
+                    className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Surface>
       )}
       {open && <MemberDialog
         open={open}

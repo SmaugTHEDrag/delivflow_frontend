@@ -89,6 +89,7 @@ function DashboardShell() {
             </>
           )}
           <NavItem to="/profile" icon={<UserRound size={18} />} label="My Profile" />
+          <NavItem to="/notification-preferences" icon={<Bell size={18} />} label="Notifications" />
         </nav>
 
         <button

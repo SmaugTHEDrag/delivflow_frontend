@@ -91,3 +91,11 @@ export interface WorkspaceDeliverableInsights {
   archivedDeliverables: number
   pendingClientReviews: number
 }
+
+export interface NotificationPreferences {
+  projectActivity: boolean
+  deliverableUpdates: boolean
+  clientReviews: boolean
+  invoiceUpdates: boolean
+  workspaceActivity: boolean
+}
