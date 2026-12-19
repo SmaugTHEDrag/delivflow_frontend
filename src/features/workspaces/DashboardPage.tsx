@@ -2,7 +2,14 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useState } from 'react'
 import { CalendarDays, FolderKanban, Plus, Users } from 'lucide-react'
 import CreateWorkspaceDialog from './CreateWorkspaceDialog'
-import { useListProjectsQuery, useListWorkspacesQuery } from './workspaceApi'
+import {
+  useGetWorkspaceStatisticsQuery,
+  useListProjectsQuery,
+  useListWorkspacesQuery,
+} from './workspaceApi'
+import { useGetWorkspaceDeliverableInsightsQuery, useListWorkspaceActivityQuery } from './deliverableApi'
+import { useGetWorkspaceFinancialInsightsQuery } from './invoiceApi'
+import { formatCurrencyAmount } from '@/utils/currency'
 import type { Project, Workspace } from './workspaceTypes'
 
 function DashboardPage() {
@@ -24,6 +31,26 @@ function DashboardPage() {
     isError: projectsError,
     refetch: refetchProjects,
   } = useListProjectsQuery(selectedWorkspace?.id ?? '', { skip: !selectedWorkspace })
+  const { data: statistics } = useGetWorkspaceStatisticsQuery(
+    selectedWorkspace?.id ?? '',
+    { skip: !selectedWorkspace },
+  )
+  const { data: deliverableInsights } = useGetWorkspaceDeliverableInsightsQuery(
+    selectedWorkspace?.id ?? '',
+    { skip: !selectedWorkspace },
+  )
+  const { data: workspaceActivity = [] } = useListWorkspaceActivityQuery(
+    selectedWorkspace?.id ?? '',
+    { skip: !selectedWorkspace },
+  )
+  const { data: financialInsights } = useGetWorkspaceFinancialInsightsQuery(
+    selectedWorkspace?.id ?? '',
+    {
+      skip: !selectedWorkspace
+        || (selectedWorkspace?.currentUserRole !== 'OWNER'
+          && selectedWorkspace?.currentUserRole !== 'ADMIN'),
+    },
+  )
 
   return (
     <main className="mx-auto max-w-[1180px] px-5 py-8 md:px-8">
@@ -130,6 +157,36 @@ function DashboardPage() {
                 </Link>
               </div>
             </div>
+          </section>
+
+          <section className="mt-7 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <article className="rounded-xl border border-[#E7EDF5] bg-white p-5 shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Projects</p>
+              <p className="mt-2 text-2xl font-bold text-[#172033]">{statistics?.totalProjects ?? 0}</p>
+              <p className="mt-1 text-xs text-slate-500">{statistics?.activeProjects ?? 0} active · {statistics?.completedProjects ?? 0} completed</p>
+            </article>
+            <article className="rounded-xl border border-[#E7EDF5] bg-white p-5 shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Deliverables</p>
+              <p className="mt-2 text-2xl font-bold text-[#172033]">{deliverableInsights?.totalDeliverables ?? 0}</p>
+              <p className="mt-1 text-xs text-slate-500">{deliverableInsights?.inReviewDeliverables ?? 0} in review · {deliverableInsights?.approvedDeliverables ?? 0} approved</p>
+            </article>
+            {(selectedWorkspace.currentUserRole === 'OWNER'
+              || selectedWorkspace.currentUserRole === 'ADMIN') && (
+              <article className="rounded-xl border border-[#E7EDF5] bg-white p-5 shadow-sm">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Outstanding</p>
+                <p className="mt-2 text-xl font-bold text-[#172033]">
+                  {financialInsights
+                    ? formatCurrencyAmount(financialInsights.outstandingBalance, 'VND')
+                    : '—'}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">{financialInsights?.overdueInvoiceCount ?? 0} overdue</p>
+              </article>
+            )}
+            <article className="rounded-xl border border-[#E7EDF5] bg-white p-5 shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Recent activity</p>
+              <p className="mt-2 text-2xl font-bold text-[#172033]">{workspaceActivity.length}</p>
+              <p className="mt-1 text-xs text-slate-500">Latest workspace updates</p>
+            </article>
           </section>
 
           {workspaces.length > 1 && (
