@@ -9,10 +9,16 @@ import type {
   ReverseInvoicePaymentRequest,
   UpdateInvoiceRequest,
   UpdateInvoiceItemRequest,
+  WorkspaceFinancialInsights,
 } from './invoiceTypes'
 
 export const invoiceApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
+    getWorkspaceFinancialInsights: build.query<WorkspaceFinancialInsights, string>({
+      query: (workspaceId) => `/api/workspaces/${workspaceId}/financials`,
+      providesTags: (_result, _error, workspaceId) =>
+        [{ type: 'Invoice', id: `WORKSPACE_${workspaceId}` }],
+    }),
     listInvoices: build.query<
       Invoice[],
       { workspaceId: string; projectId: string }
@@ -234,6 +240,7 @@ export const invoiceApi = baseApi.injectEndpoints({
 })
 
 export const {
+  useGetWorkspaceFinancialInsightsQuery,
   useListInvoicesQuery,
   useGetInvoiceQuery,
   useDownloadInvoicePdfMutation,

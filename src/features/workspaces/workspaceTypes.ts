@@ -42,6 +42,14 @@ export interface Workspace {
   updatedAt: string
 }
 
+export interface WorkspaceStatistics {
+  totalProjects: number
+  activeProjects: number
+  completedProjects: number
+  onHoldProjects: number
+  archivedProjects: number
+}
+
 export interface Project {
   id: string
   workspaceId: string
