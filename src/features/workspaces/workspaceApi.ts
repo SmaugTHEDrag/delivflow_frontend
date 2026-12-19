@@ -12,6 +12,8 @@ import type {
   CreateProjectFromTemplateRequest,
   UpdateProjectTemplateRequest,
   UpdateWorkspaceRequest,
+  WorkspaceInvitation,
+  CreateWorkspaceInvitationRequest,
 } from './workspaceTypes'
 
 export const workspaceApi = baseApi.injectEndpoints({
@@ -307,6 +309,34 @@ export const workspaceApi = baseApi.injectEndpoints({
           { type: 'ProjectMember', id: `WORKSPACE_${workspaceId}` },
         ],
     }),
+    listWorkspaceInvitations: build.query<WorkspaceInvitation[], string>({
+      query: (workspaceId) => `/api/workspaces/${workspaceId}/invitations`,
+      providesTags: (_result, _error, workspaceId) =>
+        [{ type: 'WorkspaceInvitation', id: workspaceId }],
+    }),
+    createWorkspaceInvitation: build.mutation<
+      WorkspaceInvitation,
+      { workspaceId: string; changes: CreateWorkspaceInvitationRequest }
+    >({
+      query: ({ workspaceId, changes }) => ({
+        url: `/api/workspaces/${workspaceId}/invitations`,
+        method: 'POST',
+        body: changes,
+      }),
+      invalidatesTags: (_result, _error, { workspaceId }) =>
+        [{ type: 'WorkspaceInvitation', id: workspaceId }],
+    }),
+    cancelWorkspaceInvitation: build.mutation<
+      void,
+      { workspaceId: string; invitationId: string }
+    >({
+      query: ({ workspaceId, invitationId }) => ({
+        url: `/api/workspaces/${workspaceId}/invitations/${invitationId}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: (_result, _error, { workspaceId }) =>
+        [{ type: 'WorkspaceInvitation', id: workspaceId }],
+    }),
     listProjectMembers: build.query<
       Member[],
       { workspaceId: string; projectId: string }
@@ -380,6 +410,9 @@ export const {
   useAddWorkspaceMemberMutation,
   useUpdateWorkspaceMemberRoleMutation,
   useRemoveWorkspaceMemberMutation,
+  useListWorkspaceInvitationsQuery,
+  useCreateWorkspaceInvitationMutation,
+  useCancelWorkspaceInvitationMutation,
   useListProjectMembersQuery,
   useAssignProjectMemberMutation,
   useUpdateProjectMemberRoleMutation,

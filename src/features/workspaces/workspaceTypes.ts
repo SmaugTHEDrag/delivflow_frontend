@@ -115,3 +115,18 @@ export interface Member {
   avatarUrl: string | null
   keycloakId: string
 }
+
+export interface WorkspaceInvitation {
+  id: string
+  email: string
+  role: WorkspaceRole
+  status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' | 'CANCELLED'
+  expiresAt: string
+  createdAt: string
+  invitationToken: string | null
+}
+
+export interface CreateWorkspaceInvitationRequest {
+  email: string
+  role: WorkspaceRole
+}
