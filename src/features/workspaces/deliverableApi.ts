@@ -4,6 +4,7 @@ import type {
   Comment,
   Deliverable,
   Notification,
+  NotificationPreferences,
   WorkspaceDeliverableInsights,
 } from './deliverableTypes'
 
@@ -162,6 +163,21 @@ export const deliverableApi = baseApi.injectEndpoints({
       providesTags: (_result, _error, { projectId }) =>
         [{ type: 'Activity', id: projectId }],
     }),
+    getNotificationPreferences: build.query<NotificationPreferences, void>({
+      query: () => '/api/notification-preferences',
+      providesTags: [{ type: 'NotificationPreferences', id: 'MY' }],
+    }),
+    updateNotificationPreferences: build.mutation<
+      NotificationPreferences,
+      Partial<NotificationPreferences>
+    >({
+      query: (changes) => ({
+        url: '/api/notification-preferences',
+        method: 'PATCH',
+        body: changes,
+      }),
+      invalidatesTags: [{ type: 'NotificationPreferences', id: 'MY' }, { type: 'Notification', id: 'LIST' }],
+    }),
     listNotifications: build.query<Notification[], void>({
       query: () => '/api/notifications',
       providesTags: [{ type: 'Notification', id: 'LIST' }],
@@ -196,6 +212,8 @@ export const {
   useCreateCommentMutation,
   useDecideDeliverableMutation,
   useListProjectActivityQuery,
+  useGetNotificationPreferencesQuery,
+  useUpdateNotificationPreferencesMutation,
   useListNotificationsQuery,
   useGetUnreadNotificationsQuery,
   useMarkNotificationReadMutation,

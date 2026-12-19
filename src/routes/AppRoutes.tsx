@@ -16,6 +16,7 @@ import WorkspaceProjectsPage from '@/features/workspaces/WorkspaceProjectsPage'
 import ProjectTemplatesPage from '@/features/workspaces/ProjectTemplatesPage'
 import ProjectTemplateDetailsPage from '@/features/workspaces/ProjectTemplateDetailsPage'
 import MyProfilePage from '@/pages/profile/MyProfilePage'
+import NotificationPreferencesPage from '@/pages/profile/NotificationPreferencesPage'
 import ProjectDeliverablesPage from '@/features/workspaces/ProjectDeliverablesPage'
 import ProjectActivityPage from '@/features/workspaces/ProjectActivityPage'
 import ProjectDeliverableDetailPage from '@/features/workspaces/ProjectDeliverableDetailPage'
@@ -77,6 +78,7 @@ function AppRoutes() {
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/dashboard/:workspaceId" element={<DashboardPage />} />
         <Route path="/profile" element={<MyProfilePage />} />
+        <Route path="/notification-preferences" element={<NotificationPreferencesPage />} />
         <Route path="/workspaces/:workspaceId" element={<DashboardPage />} />
         <Route path="/workspaces/:workspaceId/overview" element={<WorkspaceOverviewPage />} />
         <Route path="/workspaces/:workspaceId/projects" element={<WorkspaceProjectsPage />} />
