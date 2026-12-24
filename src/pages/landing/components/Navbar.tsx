@@ -4,10 +4,7 @@ import { Link } from 'react-router-dom'
 function Brand() {
   return (
     <Link aria-label="DelivFlow home" className="brand" to="/">
-      <span aria-hidden="true" className="brand-mark">
-        <span />
-      </span>
-      <span>DelivFlow</span>
+      <img src="/logo_in_UI.webp" alt="" className="brand-logo" />
     </Link>
   )
 }

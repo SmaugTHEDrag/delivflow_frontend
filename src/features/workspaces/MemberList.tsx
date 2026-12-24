@@ -1,5 +1,5 @@
 import { MoreVertical } from 'lucide-react'
-import type { Member } from './workspaceTypes'
+import { PROJECT_ROLE_LABELS, WORKSPACE_ROLE_LABELS, type Member } from './workspaceTypes'
 
 interface MemberListProps {
   title: string
@@ -7,18 +7,17 @@ interface MemberListProps {
   members: Member[]
   canManage: boolean
   busy?: boolean
+  roleScope: 'workspace' | 'project'
   onRoleChange: (member: Member, role: string) => void
   onRemove: (member: Member) => void
-  roleOptions: string[]
+  roleOptions: { value: string; label: string }[]
 }
 
-function roleLabel(role: string) {
-  if (role === 'AGENCY_OWNER') return 'Project Admin'
-  if (role === 'AGENCY_MEMBER') return 'Member'
-  if (role === 'ADMIN') return 'Admin'
-  if (role === 'OWNER') return 'Owner'
-  if (role === 'CLIENT') return 'Client'
-  return 'Member'
+function roleLabel(role: string, scope: MemberListProps['roleScope']) {
+  const labels: Partial<Record<string, string>> = scope === 'project'
+    ? PROJECT_ROLE_LABELS
+    : WORKSPACE_ROLE_LABELS
+  return labels[role] ?? role
 }
 
 function MemberList({
@@ -27,31 +26,32 @@ function MemberList({
   members,
   canManage,
   busy = false,
+  roleScope,
   onRoleChange,
   onRemove,
   roleOptions,
 }: MemberListProps) {
   return (
-    <section className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
-      <div className="mb-4 flex items-center justify-between">
+    <section className="overflow-hidden rounded-xl border border-slate-200/90 bg-white">
+      <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-          <p className="mt-1 text-sm text-slate-500">{description}</p>
+          <h2 className="text-sm font-bold text-slate-950">{title}</h2>
+          <p className="mt-1 text-xs text-slate-500">{description}</p>
         </div>
-        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+        <span className="hidden rounded-md bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-600 sm:block">
           {members.length} {members.length === 1 ? 'member' : 'members'}
         </span>
       </div>
       {members.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-200 py-10 text-center text-sm text-slate-500">
+        <div className="py-12 text-center text-sm text-slate-500">
           No members assigned yet.
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="divide-y divide-slate-100">
           {members.map((member) => (
             <article
               key={member.userId}
-              className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-3"
+              className="flex min-w-0 items-center gap-3 px-5 py-3.5 hover:bg-slate-50"
             >
               {member.avatarUrl ? (
                 <img
@@ -68,7 +68,7 @@ function MemberList({
                 <p className="truncate text-sm font-semibold text-slate-900">{member.fullName}</p>
                 <p className="truncate text-xs text-slate-500">{member.email}</p>
                 <span className="mt-1 inline-block rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
-                  {roleLabel(member.role)}
+                  {roleLabel(member.role, roleScope)}
                 </span>
               </div>
               {canManage && (
@@ -78,15 +78,17 @@ function MemberList({
                       <MoreVertical size={17} />
                     </summary>
                     <div className="absolute right-0 z-10 mt-1 w-40 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
-                      {member.role !== 'OWNER' && roleOptions.map((role) => (
+                      {member.role !== 'OWNER' && roleOptions
+                        .filter((option) => option.value !== member.role)
+                        .map((option) => (
                         <button
-                          key={role}
+                          key={option.value}
                           type="button"
-                          onClick={() => onRoleChange(member, role)}
-                          disabled={busy || member.role === role}
+                          onClick={() => onRoleChange(member, option.value)}
+                          disabled={busy}
                           className="block w-full rounded-md px-3 py-2 text-left text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-40"
                         >
-                          Set as {roleLabel(role)}
+                          Set as {option.label}
                         </button>
                       ))}
                       {member.role !== 'OWNER' && (

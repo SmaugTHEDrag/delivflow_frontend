@@ -103,8 +103,9 @@ describe('Project navigation routes', () => {
   })
 
   it.each([
-    ['/workspaces/workspace-1', 'Overview', null, 'Projects in this workspace'],
-    ['/workspaces/workspace-1/projects', 'Projects', null, 'Website Refresh'],
+    ['/workspaces/workspace-1', 'Home', null, 'Workspace home'],
+    ['/workspaces/workspace-1/overview', 'Overview', null, 'Recent projects'],
+    ['/workspaces/workspace-1/projects', 'Projects', null, 'Find and manage projects'],
     ['/workspaces/workspace-1/members', 'Workspace members', null, 'Workspace Members'],
     ['/workspaces/workspace-1/projects/project-1/overview', null, 'Overview', 'Project overview'],
     ['/workspaces/workspace-1/projects/project-1/members', null, 'Members', 'Project Members'],
@@ -130,10 +131,13 @@ describe('Project navigation routes', () => {
     for (let attempt = 0; attempt < 20; attempt += 1) {
       const projectTabs = container.querySelector('nav[aria-label="Project navigation"]')
       const workspaceLinks = container.querySelector('aside nav')
+      const activeWorkspace = Array.from(
+        workspaceLinks?.querySelectorAll('a[aria-current="page"]') ?? [],
+      ).some((link) => link.textContent?.trim() === activeWorkspaceLink)
       const ready = activeProjectTab
         ? projectTabs?.querySelectorAll('a').length === 3
           && container.textContent?.includes(expectedPageContent) === true
-        : workspaceLinks?.textContent?.includes(activeWorkspaceLink ?? '') === true
+        : activeWorkspace
           && container.textContent?.includes(expectedPageContent) === true
       if (ready) break
       await act(async () => {

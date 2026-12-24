@@ -6,8 +6,7 @@ function Footer() {
       <div className="landing-container footer-inner">
         <div className="footer-brand">
           <Link aria-label="DelivFlow home" className="brand" to="/">
-            <span aria-hidden="true" className="brand-mark"><span /></span>
-            <span>DelivFlow</span>
+            <img src="/logo_in_UI.webp" alt="" className="brand-logo" />
           </Link>
           <span className="footer-divider" />
           <p>Manage clients. Deliver great work.</p>

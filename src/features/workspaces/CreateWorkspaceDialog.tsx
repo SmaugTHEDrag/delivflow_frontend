@@ -36,8 +36,8 @@ function CreateWorkspaceDialog({
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/30 p-4">
-      <section role="dialog" aria-modal="true" aria-labelledby="create-workspace-title" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/30 p-4">
+      <section role="dialog" aria-modal="true" aria-labelledby="create-workspace-title" className="my-auto w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl sm:p-6">
         <h2 id="create-workspace-title" className="text-lg font-semibold text-slate-900">Create workspace</h2>
         <p className="mt-1 text-sm text-slate-500">Set up a shared space for your projects and team.</p>
         <form
@@ -59,11 +59,11 @@ function CreateWorkspaceDialog({
         >
           <label className="block text-sm font-medium text-slate-700">
             Workspace name
-            <input autoFocus value={name} onChange={(event) => setName(event.target.value)} maxLength={160} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500" placeholder="e.g. Sunrise Studio" />
+            <input autoFocus value={name} onChange={(event) => setName(event.target.value)} maxLength={160} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" placeholder="e.g. Sunrise Studio" />
           </label>
           <label className="block text-sm font-medium text-slate-700">
             Workspace URL slug <span className="font-normal text-slate-400">(optional)</span>
-            <input value={slug} onChange={(event) => setSlug(event.target.value)} maxLength={100} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500" placeholder="generated from name if empty" />
+            <input value={slug} onChange={(event) => setSlug(event.target.value)} maxLength={100} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" placeholder="generated from name if empty" />
           </label>
           {(validationError || requestError) && (
             <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{validationError || requestError}</p>

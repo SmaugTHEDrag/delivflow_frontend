@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { z } from 'zod'
 import { useArchiveWorkspaceMutation, useGetWorkspaceQuery, useUpdateWorkspaceMutation } from './workspaceApi'
+import { PageFrame, PageHeader, Surface } from '@/components/AuthenticatedPage'
 
 const workspaceSettingsSchema = z.object({
   name: z.string().trim().min(1, 'Enter a workspace name.').max(160, 'Use 160 characters or fewer.'),
@@ -26,6 +27,7 @@ function WorkspaceSettingsPage() {
   const [archiveWorkspace, archiveState] = useArchiveWorkspaceMutation()
   const [validationError, setValidationError] = useState('')
   const [actionError, setActionError] = useState('')
+  const formRef = useRef<HTMLFormElement>(null)
   const canEdit = workspace?.currentUserRole === 'OWNER' || workspace?.currentUserRole === 'ADMIN'
   const canArchive = workspace?.currentUserRole === 'OWNER'
 
@@ -47,6 +49,12 @@ function WorkspaceSettingsPage() {
       .catch((error: unknown) => setActionError(messageFromError(error)))
   }
 
+  function cancelChanges() {
+    formRef.current?.reset()
+    setValidationError('')
+    setActionError('')
+  }
+
   if (isLoading) {
     return <main className="mx-auto max-w-3xl px-5 py-8 text-sm text-slate-500 md:px-8">Loading workspace settings...</main>
   }
@@ -55,34 +63,45 @@ function WorkspaceSettingsPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-5 py-8 md:px-8">
-      <p className="text-sm font-medium text-blue-600">Workspace settings</p>
-      <h1 className="mt-1 text-2xl font-bold text-slate-900">{workspace.name}</h1>
-      <section className="mt-6 rounded-2xl border border-slate-200/70 bg-white p-6 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
-        <h2 className="font-semibold text-slate-900">Workspace details</h2>
-        <form key={workspace.id} onSubmit={submit} className="mt-4 space-y-4">
+    <PageFrame maxWidth="980px">
+      <PageHeader eyebrow="Workspace" title="Settings" description={`Configuration for ${workspace.name}.`} />
+      <div className="grid gap-5 md:grid-cols-[220px_minmax(0,1fr)]">
+        <nav className="hidden border-l border-slate-200 pl-4 md:block" aria-label="Settings sections">
+          <a href="#workspace-details" className="block border-l-2 border-slate-950 py-2 pl-3 text-sm font-bold text-slate-950 -ml-[17px]">Details</a>
+          {canArchive && <a href="#archive-workspace" className="mt-1 block py-2 pl-3 text-sm font-medium text-slate-500 hover:text-slate-900">Danger zone</a>}
+        </nav>
+        <div className="space-y-5">
+      <Surface id="workspace-details" className="p-5 md:p-6">
+        <h2 className="text-sm font-bold text-slate-950">Workspace details</h2>
+        <p className="mt-1 text-xs text-slate-500">Update the name and public slug used across this workspace.</p>
+        <form ref={formRef} key={workspace.id} onSubmit={submit} className="mt-4 space-y-4">
           <label className="block text-sm font-medium text-slate-700">
             Name
-            <input name="name" defaultValue={workspace.name} disabled={!canEdit || updateState.isLoading} maxLength={160} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 disabled:bg-slate-50" />
+            <input name="name" defaultValue={workspace.name} disabled={!canEdit || updateState.isLoading} maxLength={160} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50" />
           </label>
           <label className="block text-sm font-medium text-slate-700">
             Slug
-            <input name="slug" defaultValue={workspace.slug} disabled={!canEdit || updateState.isLoading} maxLength={100} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 disabled:bg-slate-50" />
+            <input name="slug" defaultValue={workspace.slug} disabled={!canEdit || updateState.isLoading} maxLength={100} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50" />
           </label>
           <p className="text-xs text-slate-500">Workspace ID: {workspace.id}</p>
           {(validationError || actionError) && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{validationError || actionError}</p>}
           {updateState.isSuccess && <p role="status" className="text-sm text-emerald-700">Workspace settings saved.</p>}
           {canEdit && (
-            <button type="submit" disabled={updateState.isLoading} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
-              {updateState.isLoading ? 'Saving...' : 'Save changes'}
-            </button>
+            <div className="flex justify-end gap-3">
+              <button type="button" onClick={cancelChanges} disabled={updateState.isLoading} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-50">
+                Cancel
+              </button>
+              <button type="submit" disabled={updateState.isLoading} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+                {updateState.isLoading ? 'Saving...' : 'Save changes'}
+              </button>
+            </div>
           )}
         </form>
-      </section>
+      </Surface>
 
       {canArchive && (
-        <section className="mt-5 rounded-2xl border border-red-200 bg-white p-6">
-          <h2 className="font-semibold text-slate-900">Archive workspace</h2>
+        <Surface id="archive-workspace" className="border-red-200 p-5 md:p-6">
+          <h2 className="text-sm font-bold text-red-800">Archive workspace</h2>
           <p className="mt-1 text-sm text-slate-500">This hides the workspace from active workspace lists while preserving its projects and records.</p>
           {archiveState.isError && <p role="alert" className="mt-3 text-sm text-red-700">{messageFromError(archiveState.error)}</p>}
           <button
@@ -99,9 +118,11 @@ function WorkspaceSettingsPage() {
           >
             {archiveState.isLoading ? 'Archiving...' : 'Archive workspace'}
           </button>
-        </section>
+        </Surface>
       )}
-    </main>
+        </div>
+      </div>
+    </PageFrame>
   )
 }
 

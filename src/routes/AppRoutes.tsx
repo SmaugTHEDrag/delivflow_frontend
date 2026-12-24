@@ -12,6 +12,16 @@ import WorkspaceOverviewPage from '@/features/workspaces/WorkspaceOverviewPage'
 import WorkspaceSettingsPage from '@/features/workspaces/WorkspaceSettingsPage'
 import ProjectDetailsPage from '@/features/workspaces/ProjectDetailsPage'
 import ProjectOverviewPage from '@/features/workspaces/ProjectOverviewPage'
+import WorkspaceProjectsPage from '@/features/workspaces/WorkspaceProjectsPage'
+import ProjectTemplatesPage from '@/features/workspaces/ProjectTemplatesPage'
+import ProjectTemplateDetailsPage from '@/features/workspaces/ProjectTemplateDetailsPage'
+import MyProfilePage from '@/pages/profile/MyProfilePage'
+import NotificationPreferencesPage from '@/pages/profile/NotificationPreferencesPage'
+import ProjectDeliverablesPage from '@/features/workspaces/ProjectDeliverablesPage'
+import ProjectActivityPage from '@/features/workspaces/ProjectActivityPage'
+import ProjectDeliverableDetailPage from '@/features/workspaces/ProjectDeliverableDetailPage'
+import InvoicesPage from '@/features/workspaces/InvoicesPage'
+import InvoiceDetailsPage from '@/features/workspaces/InvoiceDetailsPage'
 import { useAppSelector } from '@/app/hooks'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuthBootstrap } from '@/features/auth/authBootstrapContext'
@@ -66,13 +76,24 @@ function AppRoutes() {
       <Route path="/auth/google/callback" element={<GoogleLoginCallbackPage />} />
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/workspaces/:workspaceId" element={<WorkspaceOverviewPage />} />
-        <Route path="/workspaces/:workspaceId/projects" element={<WorkspaceOverviewPage />} />
+        <Route path="/dashboard/:workspaceId" element={<DashboardPage />} />
+        <Route path="/profile" element={<MyProfilePage />} />
+        <Route path="/notification-preferences" element={<NotificationPreferencesPage />} />
+        <Route path="/workspaces/:workspaceId" element={<DashboardPage />} />
+        <Route path="/workspaces/:workspaceId/overview" element={<WorkspaceOverviewPage />} />
+        <Route path="/workspaces/:workspaceId/projects" element={<WorkspaceProjectsPage />} />
+        <Route path="/workspaces/:workspaceId/project-templates" element={<ProjectTemplatesPage />} />
+        <Route path="/workspaces/:workspaceId/project-templates/:templateId" element={<ProjectTemplateDetailsPage />} />
         <Route path="/workspaces/:workspaceId/members" element={<WorkspaceMembersPage />} />
         <Route path="/workspaces/:workspaceId/settings" element={<WorkspaceSettingsPage />} />
         <Route path="/workspaces/:workspaceId/projects/:projectId" element={<ProjectDetailsPage />} />
         <Route path="/workspaces/:workspaceId/projects/:projectId/overview" element={<ProjectOverviewPage />} />
         <Route path="/workspaces/:workspaceId/projects/:projectId/members" element={<ProjectMembersPage />} />
+        <Route path="/workspaces/:workspaceId/projects/:projectId/deliverables" element={<ProjectDeliverablesPage />} />
+        <Route path="/workspaces/:workspaceId/projects/:projectId/deliverables/:deliverableId" element={<ProjectDeliverableDetailPage />} />
+        <Route path="/workspaces/:workspaceId/projects/:projectId/invoices" element={<InvoicesPage />} />
+        <Route path="/workspaces/:workspaceId/projects/:projectId/invoices/:invoiceId" element={<InvoiceDetailsPage />} />
+        <Route path="/workspaces/:workspaceId/projects/:projectId/activity" element={<ProjectActivityPage />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

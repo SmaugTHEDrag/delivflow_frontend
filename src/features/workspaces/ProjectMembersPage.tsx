@@ -4,7 +4,11 @@ import { Plus } from 'lucide-react'
 import { useGetCurrentUserQuery } from '@/features/auth/authApi'
 import MemberDialog from './MemberDialog'
 import MemberList from './MemberList'
-import type { Member } from './workspaceTypes'
+import {
+  PROJECT_ROLE_OPTIONS,
+  type Member,
+  type ProjectRole,
+} from './workspaceTypes'
 import {
   useAssignProjectMemberMutation,
   useGetWorkspaceQuery,
@@ -14,6 +18,7 @@ import {
   useRemoveProjectMemberMutation,
   useUpdateProjectMemberRoleMutation,
 } from './workspaceApi'
+import { PageFrame, PageHeader } from '@/components/AuthenticatedPage'
 
 function ProjectMembersPage() {
   const { workspaceId = '', projectId = '' } = useParams()
@@ -49,20 +54,23 @@ function ProjectMembersPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1180px] px-5 py-8 md:px-8">
-      <div className="mb-4 flex justify-end">
-        {canManage && !projectLoading && !projectError && (
+    <PageFrame>
+      <PageHeader
+        eyebrow="Project"
+        title="Members"
+        description={isLoading ? 'Loading project access...' : `${projectMembers.length} ${projectMembers.length === 1 ? 'person' : 'people'} assigned to this project`}
+        actions={canManage && !projectLoading && !projectError ? (
           <button
             type="button"
             onClick={() => setOpen(true)}
             disabled={availableMembers.length === 0}
-            className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50"
+            className="flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
           >
             <Plus size={18} />
             Assign member
           </button>
-        )}
-      </div>
+        ) : undefined}
+      />
       {projectLoading && <div className="mb-4 rounded-xl bg-white p-4 text-sm text-slate-500">Checking project access...</div>}
       {projectError && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Project could not be loaded or is not accessible in this workspace.</div>}
       {project?.status === 'ARCHIVED' && <div className="mb-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">This project is archived. Member assignments are read-only.</div>}
@@ -80,14 +88,15 @@ function ProjectMembersPage() {
           members={projectMembers}
           canManage={canManage}
           busy={updateState.isLoading || removeState.isLoading}
-          roleOptions={['ADMIN', 'MEMBER', 'CLIENT', 'AGENCY_OWNER', 'AGENCY_MEMBER']}
+          roleScope="project"
+          roleOptions={PROJECT_ROLE_OPTIONS}
           onRoleChange={(member: Member, role) => {
             updateState.reset()
             void updateRole({
               workspaceId,
               projectId,
               userId: member.userId,
-              role: role as 'ADMIN' | 'MEMBER' | 'CLIENT' | 'AGENCY_OWNER' | 'AGENCY_MEMBER',
+              role: role as ProjectRole,
             })
           }}
           onRemove={(member) => {
@@ -103,13 +112,7 @@ function ProjectMembersPage() {
         title="Assign workspace member"
         submitLabel="Assign member"
         memberOptions={availableMembers}
-        roleOptions={[
-          { value: 'MEMBER', label: 'Member' },
-          { value: 'ADMIN', label: 'Admin' },
-          { value: 'CLIENT', label: 'Client' },
-          { value: 'AGENCY_OWNER', label: 'Legacy Agency Owner' },
-          { value: 'AGENCY_MEMBER', label: 'Legacy Agency Member' },
-        ]}
+        roleOptions={PROJECT_ROLE_OPTIONS}
         busy={assignState.isLoading}
         error={assignState.isError ? errorMessage(assignState.error) : undefined}
         onClose={() => setOpen(false)}
@@ -118,11 +121,11 @@ function ProjectMembersPage() {
             workspaceId,
             projectId,
             userId: value.userId ?? '',
-            role: value.role as 'ADMIN' | 'MEMBER' | 'CLIENT' | 'AGENCY_OWNER' | 'AGENCY_MEMBER',
+            role: value.role as ProjectRole,
           }).unwrap().then(() => setOpen(false)).catch(() => undefined)
         }}
       />}
-    </div>
+    </PageFrame>
   )
 }
 

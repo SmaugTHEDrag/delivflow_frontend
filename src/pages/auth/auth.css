@@ -64,22 +64,12 @@
   text-decoration: none;
 }
 
-.auth-logo-mark {
+.auth-logo-image {
   display: inline-flex;
-  width: 25px;
-  height: 29px;
-  align-items: center;
-  justify-content: center;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-  background: #2861f4;
-}
-
-.auth-logo-mark span {
-  width: 10px;
-  height: 12px;
-  margin-left: -5px;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-  background: white;
+  width: 145px;
+  height: auto;
+  flex: none;
+  object-fit: contain;
 }
 
 .auth-back-link {
@@ -653,8 +643,9 @@
 }
 
 .auth-checkbox-label {
-  display: inline-flex;
-  align-items: flex-start;
+  display: inline-grid;
+  grid-template-columns: 16px minmax(0, auto);
+  align-items: center;
   gap: 8px;
   color: #26355f;
   font-size: 12px;
@@ -665,8 +656,8 @@
 .auth-checkbox-label input {
   width: 16px;
   height: 16px;
-  flex: 0 0 auto;
-  margin: 1px 0 0;
+  margin: 0;
+  align-self: center;
   accent-color: #2861f4;
   cursor: pointer;
 }
@@ -783,9 +774,8 @@
   font-size: 16px;
 }
 
-.auth-footer-brand .auth-logo-mark {
-  width: 18px;
-  height: 21px;
+.auth-footer-brand .auth-logo-image {
+  width: 100px;
 }
 
 .auth-footer-divider {
@@ -975,9 +965,6 @@
     padding-inline: 18px;
   }
 
-  .auth-form-options {
-    align-items: flex-start;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

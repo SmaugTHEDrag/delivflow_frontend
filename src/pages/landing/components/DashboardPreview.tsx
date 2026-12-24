@@ -31,9 +31,7 @@ function DashboardPreview() {
   return (
     <div aria-label="Preview of the DelivFlow dashboard" className="dashboard">
       <aside className="dashboard-sidebar">
-        <div aria-hidden="true" className="dashboard-logo">
-          <span />
-        </div>
+        <img aria-hidden="true" alt="" className="dashboard-logo" src="/logo_in_UI.webp" />
         <div className="dashboard-menu">
           {menuItems.map(({ icon: Icon, label, selected }) => (
             <div

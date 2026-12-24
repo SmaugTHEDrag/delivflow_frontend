@@ -82,7 +82,9 @@ describe('DashboardShell profile menu', () => {
       })
     }
 
-    const profileMenu = container.querySelector('details')
+    const profileMenu = Array.from(container.querySelectorAll('details')).find((details) =>
+      details.querySelector('summary[aria-label="Open user profile menu"]'),
+    )
     expect(profileMenu?.textContent).toContain('Alex Example')
     expect(profileMenu?.textContent).toContain('alex@example.com')
     expect(profileMenu?.textContent).toContain('Username: alex')
@@ -93,6 +95,9 @@ describe('DashboardShell profile menu', () => {
     expect(profileMenu?.textContent).not.toContain('Sign out')
     expect(profileMenu?.textContent).toContain('AE')
     expect(container.textContent).toContain('Sign out')
+    const appLogo = container.querySelector('aside img[src="/logo_in_UI.webp"]')
+    expect(appLogo).not.toBeNull()
+    expect(appLogo?.classList.contains('object-contain')).toBe(true)
   })
 
   it('shows the avatar image when the authenticated profile has an avatar URL', async () => {
@@ -123,12 +128,13 @@ describe('DashboardShell profile menu', () => {
         </Provider>,
       )
     })
-    for (let attempt = 0; attempt < 10 && !container.querySelector('img'); attempt += 1) {
+    for (let attempt = 0; attempt < 10 && !container.querySelector('img[src="https://example.com/avatar.png"]'); attempt += 1) {
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 10))
       })
     }
 
-    expect(container.querySelector('img')?.getAttribute('src')).toBe('https://example.com/avatar.png')
+    expect(container.querySelector('img[src="https://example.com/avatar.png"]')?.getAttribute('src'))
+      .toBe('https://example.com/avatar.png')
   })
 })

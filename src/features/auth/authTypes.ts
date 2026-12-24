@@ -62,6 +62,12 @@ export interface UserProfile {
   avatarUrl: string | null
 }
 
+export interface UpdateMyProfileRequest {
+  firstName?: string | null
+  lastName?: string | null
+  avatarUrl?: string | null
+}
+
 export interface CsrfResponse {
   token: string
   headerName: string
