@@ -8,6 +8,11 @@ import {
   useMarkAllNotificationsReadMutation,
   useMarkNotificationReadMutation,
 } from '@/features/workspaces/deliverableApi'
+import ContextualTooltip from '@/features/onboarding/ContextualTooltip'
+import {
+  OnboardingChecklistTrigger,
+  OnboardingExperience,
+} from '@/features/onboarding/GettingStartedChecklist'
 
 function DashboardShell() {
   const { workspaceId, projectId } = useParams()
@@ -105,28 +110,44 @@ function DashboardShell() {
 
       <main className="md:pl-64">
         <header className="flex h-16 items-center justify-between border-b border-[#E7EDF5] bg-white px-5 md:px-8">
-          <div className="flex min-w-0 items-center">
-            {workspaces?.length ? (
-              <select
-                aria-label="Select workspace"
-                value={workspace?.id ?? ''}
-                onChange={(event) => {
-                  const nextWorkspaceId = event.target.value
-                  if (nextWorkspaceId) navigate(`/workspaces/${nextWorkspaceId}`)
-                }}
-                className="mr-3 max-w-36 truncate rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-sm font-semibold text-slate-700 outline-none focus:border-blue-500 md:hidden"
-              >
-                {(workspaces ?? []).map((item) => (
-                  <option key={item.id} value={item.id}>{item.name}</option>
-                ))}
-              </select>
-            ) : null}
-            <span className="hidden max-w-56 truncate text-sm font-semibold text-slate-800 md:block">
-              {workspace?.name ?? 'DelivFlow'}
-            </span>
-          </div>
+          <ContextualTooltip
+            id="workspace-nav"
+            title="Workspace navigation"
+            description="Switch workspaces and use the menu to access overview, projects, templates, and members."
+            when={Boolean(workspaces?.length)}
+            className="min-w-0 items-center"
+          >
+            <div className="flex min-w-0 items-center">
+              {workspaces?.length ? (
+                <select
+                  aria-label="Select workspace"
+                  value={workspace?.id ?? ''}
+                  onChange={(event) => {
+                    const nextWorkspaceId = event.target.value
+                    if (nextWorkspaceId) navigate(`/workspaces/${nextWorkspaceId}`)
+                  }}
+                  className="mr-3 max-w-36 truncate rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-sm font-semibold text-slate-700 outline-none focus:border-blue-500 md:hidden"
+                >
+                  {(workspaces ?? []).map((item) => (
+                    <option key={item.id} value={item.id}>{item.name}</option>
+                  ))}
+                </select>
+              ) : null}
+              <span className="hidden max-w-56 truncate text-sm font-semibold text-slate-800 md:block">
+                {workspace?.name ?? 'DelivFlow'}
+              </span>
+            </div>
+          </ContextualTooltip>
           <div className="flex items-center gap-2">
-            <details className="relative">
+            <OnboardingChecklistTrigger activeWorkspaceId={workspace?.id} />
+            <ContextualTooltip
+              id="notifications"
+              align="right"
+              title="Stay updated"
+              description="Check deliverable reviews and invoice alerts here, or customize alerts in Notifications."
+              when={Boolean(workspaces?.length)}
+            >
+              <details className="relative">
               <summary aria-label="Notifications" className="relative list-none cursor-pointer rounded-full p-2 text-slate-600 hover:bg-slate-100">
                 <Bell size={19} />
                 {(notificationSummary?.unreadCount ?? 0) > 0 && (
@@ -183,7 +204,8 @@ function DashboardShell() {
                   ))}
                 </div>
               </div>
-            </details>
+              </details>
+            </ContextualTooltip>
             <details className="relative">
               <summary
                 aria-label="Open user profile menu"
@@ -247,6 +269,7 @@ function DashboardShell() {
             </nav>
           </section>
         )}
+        <OnboardingExperience activeWorkspaceId={workspace?.id} />
         <Outlet />
       </main>
     </div>

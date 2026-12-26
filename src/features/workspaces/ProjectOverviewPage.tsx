@@ -3,6 +3,7 @@ import { Activity, CalendarDays, FolderKanban, Users } from 'lucide-react'
 import { useGetProjectQuery, useListProjectMembersQuery } from './workspaceApi'
 import { useListDeliverablesQuery, useListProjectActivityQuery } from './deliverableApi'
 import { PageFrame, PageHeader, StatusBadge } from '@/components/AuthenticatedPage'
+import ContextualTooltip from '@/features/onboarding/ContextualTooltip'
 
 function ProjectOverviewPage() {
   const { workspaceId = '', projectId = '' } = useParams()
@@ -40,6 +41,13 @@ function ProjectOverviewPage() {
         <SummaryCard icon={<FolderKanban size={18} />} label="Deliverables" value={deliverablesLoading ? '…' : String(deliverables.length)} to={`/workspaces/${workspaceId}/projects/${projectId}/deliverables`} />
         <SummaryCard icon={<Activity size={18} />} label="Activity records" value={activitiesLoading ? '…' : String(activities.length)} to={`/workspaces/${workspaceId}/projects/${projectId}/activity`} />
       </section>
+
+      <ContextualTooltip
+        id="project-overview"
+        title="Track project progress"
+        description="Progress updates automatically as submitted deliverables are reviewed and approved."
+        className="mt-5"
+      />
 
       <section className="mt-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-end justify-between gap-3">

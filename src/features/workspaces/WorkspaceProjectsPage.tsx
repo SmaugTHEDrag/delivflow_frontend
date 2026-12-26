@@ -5,6 +5,7 @@ import { useGetWorkspaceQuery, useListProjectsQuery } from './workspaceApi'
 import CreateProjectDialog from './CreateProjectDialog'
 import type { Project } from './workspaceTypes'
 import { PageFrame, PageHeader, Surface, StatusBadge, EmptyState } from '@/components/AuthenticatedPage'
+import ContextualTooltip from '@/features/onboarding/ContextualTooltip'
 
 type StatusFilter = 'ALL' | Project['status']
 type ProjectSort = 'RECENT' | 'NAME'
@@ -57,9 +58,17 @@ function WorkspaceProjectsPage() {
         title="Projects"
         description="Find and manage projects in this workspace."
         actions={canCreateProject ? (
-          <button type="button" onClick={() => setCreateOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white hover:bg-slate-800">
-            <Plus size={17} /> New project
-          </button>
+          <ContextualTooltip
+            id="project-creation"
+            align="right"
+            title="Create a project"
+            description="Start from scratch or pick a workspace template to organize deliverables and billing."
+            when={!projectsLoading && !projectsError && projects.length === 0 && !createOpen}
+          >
+            <button type="button" onClick={() => setCreateOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white hover:bg-slate-800">
+              <Plus size={17} /> New project
+            </button>
+          </ContextualTooltip>
         ) : undefined}
       />
 

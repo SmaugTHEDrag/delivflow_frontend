@@ -12,6 +12,7 @@ import { useCreateInvoiceMutation, useListInvoicesQuery } from './invoiceApi'
 import { formatCurrencyAmount } from '@/utils/currency'
 import { invoicePaymentStatusLabel, invoiceStatusPresentation, type InvoiceStatus } from './invoiceTypes'
 import { EmptyState, PageFrame, PageHeader, StatusBadge, Surface } from '@/components/AuthenticatedPage'
+import ContextualTooltip from '@/features/onboarding/ContextualTooltip'
 
 const invoiceSchema = z.object({
   clientUserId: z.string().min(1, 'Select a client.'),
@@ -107,19 +108,37 @@ function InvoicesPage() {
           ? 'View issued invoices for this project.'
           : 'Create and manage project invoices.'}
         actions={canManage && project?.status !== 'ARCHIVED' ? (
-          <button
-            type="button"
-            onClick={() => {
-              setValidationError('')
-              setRequestError('')
-              setShowCreate(true)
-            }}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700"
+          <ContextualTooltip
+            id="invoices"
+            align="right"
+            title="Project invoicing"
+            description="Draft invoices stay editable until issued. Record payments after issuing."
+            when={!isLoading && !isError && !showCreate}
           >
-            <Plus size={17} /> Create Invoice
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                setValidationError('')
+                setRequestError('')
+                setShowCreate(true)
+              }}
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700"
+            >
+              <Plus size={17} /> Create Invoice
+            </button>
+          </ContextualTooltip>
         ) : undefined}
       />
+
+      {(!canManage || project?.status === 'ARCHIVED') && (
+        <ContextualTooltip
+          id="invoices"
+          title="Project invoices"
+          description="View issued invoices, payment progress, and downloadable PDFs for this project."
+          when={!isLoading && !isError}
+          className="mb-5"
+        />
+      )}
 
       {showCreate && (
         <Surface className="mb-5 p-5">
