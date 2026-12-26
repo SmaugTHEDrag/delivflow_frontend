@@ -10,6 +10,7 @@ import {
 import {
   isCsrfConfiguration,
   setAccessToken,
+  setCsrf,
   setRecoverableError,
   setUnauthenticated,
 } from '@/features/auth/authSlice'
@@ -102,6 +103,25 @@ let refreshPromise: {
   promise: Promise<BaseQueryResult>
 } | null = null
 
+async function refreshWithCsrf(
+  api: BaseQueryApi,
+  extraOptions: Parameters<typeof rawBaseQuery>[2],
+): Promise<BaseQueryResult> {
+  if (!isCsrfConfiguration(authState(api.getState()).csrf)) {
+    const csrfResult = await rawBaseQuery('/api/auth/csrf', api, extraOptions)
+    if (csrfResult.error) return csrfResult
+    if (!isCsrfConfiguration(csrfResult.data)) {
+      return { error: customError('A valid CSRF configuration is required.') }
+    }
+    api.dispatch(setCsrf(csrfResult.data))
+  }
+  return rawBaseQuery(
+    { url: '/api/auth/refresh', method: 'POST' },
+    api,
+    extraOptions,
+  )
+}
+
 const baseQueryWithRefresh = async (
   args: string | FetchArgs,
   api: BaseQueryApi,
@@ -141,11 +161,7 @@ const baseQueryWithRefresh = async (
     refreshPromise = {
       accessToken: originalToken,
       sessionGeneration: originalSessionGeneration,
-      promise: Promise.resolve(rawBaseQuery(
-        { url: '/api/auth/refresh', method: 'POST' },
-        api,
-        extraOptions,
-      )),
+      promise: refreshWithCsrf(api, extraOptions),
     }
   }
 
