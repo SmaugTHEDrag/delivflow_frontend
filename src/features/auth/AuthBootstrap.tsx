@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useAuth, useClerk } from '@clerk/react'
 import { authApi } from './authApi'
 import { AuthBootstrapContext } from './authBootstrapContext'
+import { CLERK_JWT_TEMPLATE, IS_CLERK_AUTH } from './authConfig'
+import { setClerkSignOut, setClerkTokenGetter } from './clerkTokenBridge'
 import {
   isCsrfConfiguration,
   setAuthenticated,
@@ -31,7 +34,84 @@ function errorStatus(error: unknown): number | undefined {
   return typeof error.status === 'number' ? error.status : undefined
 }
 
-function AuthBootstrap({ children }: AuthBootstrapProps) {
+function ClerkAuthBootstrap({ children }: AuthBootstrapProps) {
+  const dispatch = useAppDispatch()
+  const { isLoaded, isSignedIn, getToken } = useAuth()
+  const { signOut } = useClerk()
+  const restoring = useRef(false)
+  const [isRestoring, setIsRestoring] = useState(false)
+
+  useEffect(() => {
+    clearLegacyAuthStorage()
+  }, [])
+
+  useEffect(() => {
+    setClerkTokenGetter((options) =>
+      getToken({
+        template: CLERK_JWT_TEMPLATE,
+        ...(options?.skipCache ? { skipCache: true } : {}),
+      }),
+    )
+    setClerkSignOut((options) => signOut(options))
+    return () => {
+      setClerkTokenGetter(null)
+      setClerkSignOut(null)
+    }
+  }, [getToken, signOut])
+
+  const syncClerkSession = useCallback(async () => {
+    if (!isLoaded) {
+      dispatch(setInitializing())
+      return
+    }
+    if (!isSignedIn) {
+      dispatch(setUnauthenticated())
+      dispatch(baseApi.util.resetApiState())
+      return
+    }
+    if (restoring.current) return
+    restoring.current = true
+    setIsRestoring(true)
+    dispatch(setInitializing())
+    dispatch(baseApi.util.resetApiState())
+
+    try {
+      await dispatch(
+        authApi.endpoints.getCurrentUser.initiate(undefined, {
+          forceRefetch: true,
+          subscribe: false,
+        }),
+      ).unwrap()
+      dispatch(setAuthenticated())
+    } catch (error) {
+      const status = errorStatus(error)
+      if (status === 401) {
+        dispatch(setUnauthenticated())
+      } else {
+        dispatch(setRecoverableError())
+      }
+    } finally {
+      restoring.current = false
+      setIsRestoring(false)
+    }
+  }, [dispatch, isLoaded, isSignedIn])
+
+  useEffect(() => {
+    void syncClerkSession()
+  }, [syncClerkSession])
+
+  const retrySession = useCallback(() => {
+    void syncClerkSession()
+  }, [syncClerkSession])
+
+  return (
+    <AuthBootstrapContext.Provider value={{ retrySession, isRestoring }}>
+      {children}
+    </AuthBootstrapContext.Provider>
+  )
+}
+
+function KeycloakAuthBootstrap({ children }: AuthBootstrapProps) {
   const dispatch = useAppDispatch()
   const started = useRef(false)
   const restoring = useRef(false)
@@ -95,6 +175,13 @@ function AuthBootstrap({ children }: AuthBootstrapProps) {
       {children}
     </AuthBootstrapContext.Provider>
   )
+}
+
+function AuthBootstrap({ children }: AuthBootstrapProps) {
+  if (IS_CLERK_AUTH) {
+    return <ClerkAuthBootstrap>{children}</ClerkAuthBootstrap>
+  }
+  return <KeycloakAuthBootstrap>{children}</KeycloakAuthBootstrap>
 }
 
 export default AuthBootstrap

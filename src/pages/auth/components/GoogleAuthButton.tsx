@@ -15,9 +15,10 @@ function GoogleMark() {
 
 interface GoogleAuthButtonProps {
   mode: 'login' | 'register'
+  onClick?: () => Promise<void>
 }
 
-function GoogleAuthButton({ mode }: GoogleAuthButtonProps) {
+function GoogleAuthButton({ mode, onClick }: GoogleAuthButtonProps) {
   const [isStarting, setIsStarting] = useState(false)
   const [error, setError] = useState('')
 
@@ -26,7 +27,11 @@ function GoogleAuthButton({ mode }: GoogleAuthButtonProps) {
     setIsStarting(true)
     setError('')
     try {
-      await beginGoogleLogin()
+      if (onClick) {
+        await onClick()
+      } else {
+        await beginGoogleLogin()
+      }
     } catch {
       setIsStarting(false)
       setError('Google sign-in is unavailable. Please try again later.')

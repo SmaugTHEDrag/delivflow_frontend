@@ -2,6 +2,11 @@ import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom'
 import { Bell, Copy, FolderKanban, LayoutDashboard, LogOut, Settings, UserRound, Users } from 'lucide-react'
 import { useGetProjectQuery, useListWorkspacesQuery } from '@/features/workspaces/workspaceApi'
 import { useGetCurrentUserQuery, useLogoutMutation } from '@/features/auth/authApi'
+import { IS_CLERK_AUTH } from '@/features/auth/authConfig'
+import { signOutClerk } from '@/features/auth/clerkTokenBridge'
+import { setUnauthenticated } from '@/features/auth/authSlice'
+import { baseApi } from '@/services/api/baseApi'
+import { useAppDispatch } from '@/app/hooks'
 import {
   useGetUnreadNotificationsQuery,
   useListNotificationsQuery,
@@ -17,6 +22,7 @@ import {
 function DashboardShell() {
   const { workspaceId, projectId } = useParams()
   const navigate = useNavigate()
+  const dispatch = useAppDispatch()
   const { currentData: workspaces } = useListWorkspacesQuery()
   const { currentData: currentUser } = useGetCurrentUserQuery()
   const { currentData: project } = useGetProjectQuery(
@@ -47,6 +53,16 @@ function DashboardShell() {
     .join('')
 
   const handleLogout = async () => {
+    if (IS_CLERK_AUTH) {
+      dispatch(setUnauthenticated())
+      dispatch(baseApi.util.resetApiState())
+      try {
+        await signOutClerk({ redirectUrl: '/login' })
+      } catch {
+        navigate('/login', { replace: true, state: 'logout-failed' })
+      }
+      return
+    }
     try {
       await logout().unwrap()
     } catch {

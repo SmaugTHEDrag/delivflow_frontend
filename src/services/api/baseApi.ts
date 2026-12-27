@@ -7,6 +7,8 @@ import {
   type BaseQueryApi,
   type QueryReturnValue,
 } from '@reduxjs/toolkit/query/react'
+import { IS_CLERK_AUTH } from '@/features/auth/authConfig'
+import { getClerkToken } from '@/features/auth/clerkTokenBridge'
 import {
   isCsrfConfiguration,
   setAccessToken,
@@ -78,9 +80,20 @@ async function retryOnce(
 
 const rawBaseQuery = fetchBaseQuery({
   baseUrl: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080',
-  credentials: 'include',
-  prepareHeaders: (headers, { arg, getState }) => {
+  credentials: IS_CLERK_AUTH ? 'omit' : 'include',
+  prepareHeaders: async (headers, { arg, getState }) => {
     const url = requestUrl(arg)
+
+    if (IS_CLERK_AUTH) {
+      if (!excludedAuthPaths.has(url) && !headers.has('Authorization')) {
+        const token = await getClerkToken()
+        if (token) {
+          headers.set('Authorization', 'Bearer ' + token)
+        }
+      }
+      return headers
+    }
+
     const auth = authState(getState())
 
     if (!excludedAuthPaths.has(url) && auth.accessToken) {
@@ -122,12 +135,45 @@ async function refreshWithCsrf(
   )
 }
 
+function withAuthorizationHeader(args: string | FetchArgs, token: string): FetchArgs {
+  if (typeof args === 'string') {
+    return {
+      url: args,
+      headers: { Authorization: 'Bearer ' + token },
+    }
+  }
+  const existing = new Headers(args.headers as HeadersInit | undefined)
+  existing.set('Authorization', 'Bearer ' + token)
+  return {
+    ...args,
+    headers: existing,
+  }
+}
+
 const baseQueryWithRefresh = async (
   args: string | FetchArgs,
   api: BaseQueryApi,
   extraOptions: Parameters<typeof rawBaseQuery>[2],
 ): Promise<BaseQueryResult> => {
   const url = requestUrl(args)
+
+  if (IS_CLERK_AUTH) {
+    const result = await rawBaseQuery(args, api, extraOptions)
+    if (result.error?.status !== 401 || excludedAuthPaths.has(url)) {
+      return result
+    }
+    const freshToken = await getClerkToken({ skipCache: true })
+    if (!freshToken) {
+      clearSession(api)
+      return result
+    }
+    const retry = await rawBaseQuery(withAuthorizationHeader(args, freshToken), api, extraOptions)
+    if (retry.error?.status === 401) {
+      clearSession(api)
+    }
+    return retry
+  }
+
   const auth = authState(api.getState())
 
   if (
