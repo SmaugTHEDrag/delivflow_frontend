@@ -13,6 +13,8 @@ import {
 } from './deliverableApi'
 import type { DeliverableVersion } from './deliverableTypes'
 import { PageFrame, PageHeader, StatusBadge as PageStatusBadge } from '@/components/AuthenticatedPage'
+import ConfirmDialog from '@/components/ConfirmDialog'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 function errorText(error: unknown) {
   if (typeof error === 'object' && error && 'data' in error) {
@@ -367,6 +369,7 @@ function ReviewPanel({
   const [decide, decideState] = useDecideDeliverableMutation()
   const [commentText, setCommentText] = useState('')
   const [changeReason, setChangeReason] = useState('')
+  const [pendingDecision, setPendingDecision] = useState<'APPROVE' | 'REQUEST_CHANGES' | null>(null)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
@@ -393,11 +396,7 @@ function ReviewPanel({
       setError('A change reason is required.')
       return
     }
-    if (!window.confirm('Confirm this final decision? It cannot be changed.')) return
-    void decide({ workspaceId, projectId, deliverableId, versionId: version.id, decision, reason: changeReason })
-      .unwrap()
-      .then(() => setSuccess(decision === 'APPROVE' ? 'Deliverable approved.' : 'Changes requested.'))
-      .catch((error: unknown) => setError(errorText(error)))
+    setPendingDecision(decision)
   }
 
   return (
@@ -494,6 +493,29 @@ function ReviewPanel({
           {error || success}
         </p>
       )}
+      <ConfirmDialog
+        open={Boolean(pendingDecision)}
+        title={pendingDecision === 'APPROVE' ? 'Approve deliverable' : 'Request changes'}
+        description="Confirm this final decision? It cannot be changed."
+        confirmLabel={pendingDecision === 'APPROVE' ? 'Approve' : 'Request changes'}
+        tone={pendingDecision === 'APPROVE' ? 'primary' : 'danger'}
+        busy={decideState.isLoading}
+        onCancel={() => setPendingDecision(null)}
+        onConfirm={() => {
+          if (!pendingDecision) return
+          const decision = pendingDecision
+          void decide({ workspaceId, projectId, deliverableId, versionId: version.id, decision, reason: changeReason })
+            .unwrap()
+            .then(() => {
+              setPendingDecision(null)
+              setSuccess(decision === 'APPROVE' ? 'Deliverable approved.' : 'Changes requested.')
+            })
+            .catch((err: unknown) => {
+              setPendingDecision(null)
+              setError(getApiErrorMessage(err, 'The decision could not be recorded.'))
+            })
+        }}
+      />
     </section>
   )
 }

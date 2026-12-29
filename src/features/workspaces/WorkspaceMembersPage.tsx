@@ -19,32 +19,32 @@ import {
   useUpdateWorkspaceMemberRoleMutation,
 } from './workspaceApi'
 import { PageFrame, PageHeader, Surface } from '@/components/AuthenticatedPage'
+import ConfirmDialog from '@/components/ConfirmDialog'
+import { getApiErrorMessage, isForbiddenError } from '@/utils/apiError'
 
 function WorkspaceMembersPage() {
   const { workspaceId = '' } = useParams()
   const [open, setOpen] = useState(false)
+  const [memberToRemove, setMemberToRemove] = useState<Member | null>(null)
   const { currentData: workspace } = useGetWorkspaceQuery(workspaceId)
   const { currentData: members = [], isLoading, isError } = useListWorkspaceMembersQuery(workspaceId)
   const [addMember, addState] = useAddWorkspaceMemberMutation()
   const [updateRole, updateState] = useUpdateWorkspaceMemberRoleMutation()
   const [removeMember, removeState] = useRemoveWorkspaceMemberMutation()
-  const { currentData: invitations = [], isLoading: invitationsLoading, isError: invitationsError } =
-    useListWorkspaceInvitationsQuery(workspaceId)
+  const canManage = workspace?.currentUserRole === 'OWNER' || workspace?.currentUserRole === 'ADMIN'
+  const {
+    currentData: invitations = [],
+    isLoading: invitationsLoading,
+    isError: invitationsError,
+    error: invitationsQueryError,
+  } = useListWorkspaceInvitationsQuery(workspaceId, { skip: !workspaceId || !canManage })
   const [createInvitation, invitationState] = useCreateWorkspaceInvitationMutation()
   const [cancelInvitation, cancelState] = useCancelWorkspaceInvitationMutation()
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviteRole, setInviteRole] = useState<WorkspaceRole>('MEMBER')
   const [invitationFeedback, setInvitationFeedback] = useState('')
 
-  const canManage = workspace?.currentUserRole === 'OWNER' || workspace?.currentUserRole === 'ADMIN'
-
-  const errorMessage = (error: unknown) => {
-    if (typeof error === 'object' && error && 'data' in error) {
-      const data = (error as { data?: { message?: string } }).data
-      if (data?.message) return data.message
-    }
-    return 'The operation could not be completed.'
-  }
+  const errorMessage = (error: unknown) => getApiErrorMessage(error, 'The operation could not be completed.')
 
   return (
     <PageFrame>
@@ -90,9 +90,8 @@ function WorkspaceMembersPage() {
             }
           }}
           onRemove={(member) => {
-            if (member.role !== 'OWNER' && window.confirm(`Remove ${member.fullName} from this workspace?`)) {
-              removeState.reset()
-              void removeMember({ workspaceId, userId: member.userId })
+            if (member.role !== 'OWNER') {
+              setMemberToRemove(member)
             }
           }}
         />
@@ -142,7 +141,13 @@ function WorkspaceMembersPage() {
           {invitationFeedback && <p role="status" className="mt-3 text-sm text-slate-600">{invitationFeedback}</p>}
           <div className="mt-5 border-t border-slate-100 pt-4">
             {invitationsLoading && <p className="text-sm text-slate-500">Loading invitations...</p>}
-            {invitationsError && <p role="alert" className="text-sm text-red-700">Invitations could not be loaded.</p>}
+            {invitationsError && (
+              <p role="alert" className="text-sm text-red-700">
+                {isForbiddenError(invitationsQueryError)
+                  ? 'Only workspace owners and administrators can view pending invitations.'
+                  : 'Invitations could not be loaded.'}
+              </p>
+            )}
             {!invitationsLoading && !invitationsError && invitations.length === 0 && (
               <p className="text-sm text-slate-500">No pending invitations.</p>
             )}
@@ -187,6 +192,23 @@ function WorkspaceMembersPage() {
           }).unwrap().then(() => setOpen(false)).catch(() => undefined)
         }}
       />}
+      <ConfirmDialog
+        open={Boolean(memberToRemove)}
+        title="Remove workspace member"
+        description={memberToRemove ? `Remove ${memberToRemove.fullName} from this workspace?` : ''}
+        confirmLabel="Remove member"
+        tone="danger"
+        busy={removeState.isLoading}
+        onCancel={() => setMemberToRemove(null)}
+        onConfirm={() => {
+          if (!memberToRemove) return
+          const target = memberToRemove
+          removeState.reset()
+          void removeMember({ workspaceId, userId: target.userId }).unwrap()
+            .then(() => setMemberToRemove(null))
+            .catch(() => setMemberToRemove(null))
+        }}
+      />
     </PageFrame>
   )
 }

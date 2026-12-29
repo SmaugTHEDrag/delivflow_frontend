@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom'
-import { Bell, Copy, FolderKanban, LayoutDashboard, LogOut, Settings, UserRound, Users } from 'lucide-react'
+import { Bell, Copy, FolderKanban, LayoutDashboard, LogOut, Menu, Settings, UserRound, Users, X } from 'lucide-react'
 import { useGetProjectQuery, useListWorkspacesQuery } from '@/features/workspaces/workspaceApi'
 import { useGetCurrentUserQuery, useLogoutMutation } from '@/features/auth/authApi'
 import { IS_CLERK_AUTH } from '@/features/auth/authConfig'
@@ -23,7 +24,13 @@ function DashboardShell() {
   const { workspaceId, projectId } = useParams()
   const navigate = useNavigate()
   const dispatch = useAppDispatch()
-  const { currentData: workspaces } = useListWorkspacesQuery()
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const {
+    currentData: workspaces,
+    isLoading: workspacesLoading,
+    isError: workspacesError,
+    refetch: refetchWorkspaces,
+  } = useListWorkspacesQuery()
   const { currentData: currentUser } = useGetCurrentUserQuery()
   const { currentData: project } = useGetProjectQuery(
     { workspaceId: workspaceId ?? '', projectId: projectId ?? '' },
@@ -43,7 +50,17 @@ function DashboardShell() {
   const workspace = workspaceId
     ? workspaces?.find((item) => item.id === workspaceId)
     : workspaces?.[0]
+  const canManageWorkspace = workspace?.currentUserRole === 'OWNER' || workspace?.currentUserRole === 'ADMIN'
   const homePath = workspace?.id ? `/workspaces/${workspace.id}` : '/dashboard'
+
+  useEffect(() => {
+    if (!mobileNavOpen) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileNavOpen(false)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [mobileNavOpen])
   const fullName = [currentUser?.firstName, currentUser?.lastName]
     .filter((name): name is string => Boolean(name?.trim()))
     .join(' ')
@@ -98,15 +115,19 @@ function DashboardShell() {
           </select>
         </label>
 
-        <nav className="mt-7 space-y-1.5">
+        <nav className="mt-7 space-y-1.5" aria-label="Workspace navigation">
           <NavItem to={homePath} icon={<LayoutDashboard size={18} />} label="Home" />
           {workspace && (
             <>
               <NavItem to={`/workspaces/${workspace.id}/overview`} icon={<LayoutDashboard size={18} />} label="Overview" />
               <NavItem to={`/workspaces/${workspace.id}/projects`} icon={<FolderKanban size={18} />} label="Projects" />
-              <NavItem to={`/workspaces/${workspace.id}/project-templates`} icon={<Copy size={18} />} label="Project templates" />
+              {canManageWorkspace && (
+                <NavItem to={`/workspaces/${workspace.id}/project-templates`} icon={<Copy size={18} />} label="Project templates" />
+              )}
               <NavItem to={`/workspaces/${workspace.id}/members`} icon={<Users size={18} />} label="Workspace members" />
-              <NavItem to={`/workspaces/${workspace.id}/settings`} icon={<Settings size={18} />} label="Settings" />
+              {canManageWorkspace && (
+                <NavItem to={`/workspaces/${workspace.id}/settings`} icon={<Settings size={18} />} label="Settings" />
+              )}
             </>
           )}
           <NavItem to="/profile" icon={<UserRound size={18} />} label="My Profile" />
@@ -124,36 +145,125 @@ function DashboardShell() {
         </button>
       </aside>
 
+      {mobileNavOpen && (
+        <div
+          className="fixed inset-0 z-40 flex bg-slate-950/45 md:hidden"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setMobileNavOpen(false)
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation"
+            className="flex h-full w-72 max-w-[85vw] flex-col bg-white px-5 py-6 shadow-xl"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <Link to={homePath} onClick={() => setMobileNavOpen(false)} className="flex items-center">
+                <img src="/logo_in_UI.webp" alt="DelivFlow" className="h-auto w-36 max-w-full object-contain object-left" />
+              </Link>
+              <button
+                type="button"
+                aria-label="Close navigation menu"
+                onClick={() => setMobileNavOpen(false)}
+                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {workspacesLoading && (
+              <p className="mt-6 text-xs text-slate-500">Loading workspaces...</p>
+            )}
+            {workspacesError && (
+              <div role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                Workspaces could not be loaded.
+                <button
+                  type="button"
+                  onClick={() => void refetchWorkspaces()}
+                  className="ml-2 font-semibold underline"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+
+            <nav className="mt-6 space-y-1.5" aria-label="Mobile workspace navigation">
+              <NavItem to={homePath} icon={<LayoutDashboard size={18} />} label="Home" onNavigate={() => setMobileNavOpen(false)} />
+              {workspace && (
+                <>
+                  <NavItem to={`/workspaces/${workspace.id}/overview`} icon={<LayoutDashboard size={18} />} label="Overview" onNavigate={() => setMobileNavOpen(false)} />
+                  <NavItem to={`/workspaces/${workspace.id}/projects`} icon={<FolderKanban size={18} />} label="Projects" onNavigate={() => setMobileNavOpen(false)} />
+                  {canManageWorkspace && (
+                    <NavItem to={`/workspaces/${workspace.id}/project-templates`} icon={<Copy size={18} />} label="Project templates" onNavigate={() => setMobileNavOpen(false)} />
+                  )}
+                  <NavItem to={`/workspaces/${workspace.id}/members`} icon={<Users size={18} />} label="Workspace members" onNavigate={() => setMobileNavOpen(false)} />
+                  {canManageWorkspace && (
+                    <NavItem to={`/workspaces/${workspace.id}/settings`} icon={<Settings size={18} />} label="Settings" onNavigate={() => setMobileNavOpen(false)} />
+                  )}
+                </>
+              )}
+              <NavItem to="/profile" icon={<UserRound size={18} />} label="My Profile" onNavigate={() => setMobileNavOpen(false)} />
+              <NavItem to="/notification-preferences" icon={<Bell size={18} />} label="Notifications" onNavigate={() => setMobileNavOpen(false)} />
+            </nav>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMobileNavOpen(false)
+                void handleLogout()
+              }}
+              disabled={isLoggingOut}
+              className="mt-auto flex min-h-10 items-center gap-3 rounded-lg border-t border-slate-100 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <LogOut size={18} />
+              Sign out
+            </button>
+          </div>
+        </div>
+      )}
+
       <main className="md:pl-64">
         <header className="flex h-16 items-center justify-between border-b border-[#E7EDF5] bg-white px-5 md:px-8">
-          <ContextualTooltip
-            id="workspace-nav"
-            title="Workspace navigation"
-            description="Switch workspaces and use the menu to access overview, projects, templates, and members."
-            when={Boolean(workspaces?.length)}
-            className="min-w-0 items-center"
-          >
-            <div className="flex min-w-0 items-center">
-              {workspaces?.length ? (
-                <select
-                  aria-label="Select workspace"
-                  value={workspace?.id ?? ''}
-                  onChange={(event) => {
-                    const nextWorkspaceId = event.target.value
-                    if (nextWorkspaceId) navigate(`/workspaces/${nextWorkspaceId}`)
-                  }}
-                  className="mr-3 max-w-36 truncate rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-sm font-semibold text-slate-700 outline-none focus:border-blue-500 md:hidden"
-                >
-                  {(workspaces ?? []).map((item) => (
-                    <option key={item.id} value={item.id}>{item.name}</option>
-                  ))}
-                </select>
-              ) : null}
-              <span className="hidden max-w-56 truncate text-sm font-semibold text-slate-800 md:block">
-                {workspace?.name ?? 'DelivFlow'}
-              </span>
-            </div>
-          </ContextualTooltip>
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              aria-label="Open navigation menu"
+              aria-expanded={mobileNavOpen}
+              onClick={() => setMobileNavOpen(true)}
+              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 md:hidden"
+            >
+              <Menu size={20} />
+            </button>
+            <ContextualTooltip
+              id="workspace-nav"
+              title="Workspace navigation"
+              description="Switch workspaces and use the menu to access overview, projects, templates, and members."
+              when={Boolean(workspaces?.length)}
+              className="min-w-0 items-center"
+            >
+              <div className="flex min-w-0 items-center">
+                {workspaces?.length ? (
+                  <select
+                    aria-label="Select workspace"
+                    value={workspace?.id ?? ''}
+                    onChange={(event) => {
+                      const nextWorkspaceId = event.target.value
+                      if (nextWorkspaceId) navigate(`/workspaces/${nextWorkspaceId}`)
+                    }}
+                    className="mr-3 max-w-36 truncate rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-sm font-semibold text-slate-700 outline-none focus:border-blue-500 md:hidden"
+                  >
+                    {(workspaces ?? []).map((item) => (
+                      <option key={item.id} value={item.id}>{item.name}</option>
+                    ))}
+                  </select>
+                ) : null}
+                <span className="hidden max-w-56 truncate text-sm font-semibold text-slate-800 md:block">
+                  {workspace?.name ?? 'DelivFlow'}
+                </span>
+              </div>
+            </ContextualTooltip>
+          </div>
           <div className="flex items-center gap-2">
             <OnboardingChecklistTrigger activeWorkspaceId={workspace?.id} />
             <ContextualTooltip
@@ -200,6 +310,8 @@ function DashboardShell() {
                         if (notification.workspaceId && notification.projectId) {
                             if (notification.referenceType === 'DELIVERABLE' && notification.referenceId) {
                               navigate(`/workspaces/${notification.workspaceId}/projects/${notification.projectId}/deliverables/${notification.referenceId}`)
+                            } else if (notification.referenceType === 'INVOICE' && notification.referenceId) {
+                              navigate(`/workspaces/${notification.workspaceId}/projects/${notification.projectId}/invoices/${notification.referenceId}`)
                             } else {
                               navigate(`/workspaces/${notification.workspaceId}/projects/${notification.projectId}/overview`)
                             }
@@ -297,16 +409,19 @@ function NavItem({
   icon,
   label,
   end = true,
+  onNavigate,
 }: {
   to: string
   icon: React.ReactNode
   label: string
   end?: boolean
+  onNavigate?: () => void
 }) {
   return (
     <NavLink
       to={to}
       end={end}
+      onClick={onNavigate}
       className={({ isActive }) =>
         `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150 ${
           isActive ? 'bg-[#EFF6FF] text-[#2563EB]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'

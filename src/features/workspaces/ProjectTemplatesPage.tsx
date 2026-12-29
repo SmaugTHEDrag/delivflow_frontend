@@ -10,15 +10,11 @@ import {
 import type { ProjectTemplate } from './workspaceTypes'
 import ProjectTemplateDialog from './ProjectTemplateDialog'
 import { EmptyState, PageFrame, PageHeader, Surface } from '@/components/AuthenticatedPage'
+import ConfirmDialog from '@/components/ConfirmDialog'
+import { getApiErrorMessage, isForbiddenError } from '@/utils/apiError'
 
 function errorMessage(error: unknown) {
-  if (typeof error === 'object' && error && 'data' in error) {
-    const data = error.data
-    if (typeof data === 'object' && data && 'message' in data && typeof data.message === 'string') {
-      return data.message
-    }
-  }
-  return 'The operation could not be completed.'
+  return getApiErrorMessage(error, 'The operation could not be completed.')
 }
 
 function ProjectTemplatesPage() {
@@ -26,19 +22,22 @@ function ProjectTemplatesPage() {
   const [search, setSearch] = useState('')
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingTemplate, setEditingTemplate] = useState<ProjectTemplate>()
+  const [templateToDelete, setTemplateToDelete] = useState<ProjectTemplate | null>(null)
   const [actionError, setActionError] = useState('')
   const [actionSuccess, setActionSuccess] = useState('')
-  const { currentData: workspace } = useGetWorkspaceQuery(workspaceId)
+  const { currentData: workspace, isLoading: workspaceLoading } = useGetWorkspaceQuery(workspaceId)
+  const canManage = workspace?.currentUserRole === 'OWNER'
+    || workspace?.currentUserRole === 'ADMIN'
+  const skipTemplates = !workspaceId || (Boolean(workspace) && !canManage)
   const {
     currentData: templates = [],
     isLoading,
     isError,
+    error: templatesError,
     refetch,
-  } = useListProjectTemplatesQuery(workspaceId)
+  } = useListProjectTemplatesQuery(workspaceId, { skip: skipTemplates })
   const [duplicateTemplate, duplicateState] = useDuplicateProjectTemplateMutation()
   const [deleteTemplate, deleteState] = useDeleteProjectTemplateMutation()
-  const canManage = workspace?.currentUserRole === 'OWNER'
-    || workspace?.currentUserRole === 'ADMIN'
   const busy = duplicateState.isLoading || deleteState.isLoading
 
   const visibleTemplates = useMemo(() => {
@@ -75,11 +74,20 @@ function ProjectTemplatesPage() {
         ) : undefined}
       />
 
-      {isLoading && <div className="rounded-xl bg-white p-8 text-center text-sm text-slate-500">Loading templates...</div>}
-      {isError && (
+      {(isLoading || workspaceLoading) && <div className="rounded-xl bg-white p-8 text-center text-sm text-slate-500">Loading templates...</div>}
+      {!workspaceLoading && workspace && !canManage && (
+        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
+          Project templates are available only to workspace owners and administrators.
+        </div>
+      )}
+      {canManage && isError && (
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
-          Templates could not be loaded.
-          <button type="button" onClick={() => void refetch()} className="ml-2 font-semibold underline">Try again</button>
+          {isForbiddenError(templatesError)
+            ? 'You do not have permission to view project templates in this workspace.'
+            : 'Templates could not be loaded.'}
+          {!isForbiddenError(templatesError) && (
+            <button type="button" onClick={() => void refetch()} className="ml-2 font-semibold underline">Try again</button>
+          )}
         </div>
       )}
       {actionError && (
@@ -92,7 +100,7 @@ function ProjectTemplatesPage() {
           {actionSuccess}
         </div>
       )}
-      {!isLoading && !isError && (
+      {!isLoading && !workspaceLoading && canManage && !isError && (
         <>
           <Surface className="p-4">
             <label className="relative block">
@@ -172,15 +180,7 @@ function ProjectTemplatesPage() {
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => {
-                          if (!window.confirm(`Delete "${template.name}"?`)) return
-                          setActionError('')
-                          setActionSuccess('')
-                          void deleteTemplate({ workspaceId, templateId: template.id })
-                            .unwrap()
-                            .then(() => setActionSuccess(`"${template.name}" was deleted.`))
-                            .catch((error: unknown) => setActionError(errorMessage(error)))
-                        }}
+                        onClick={() => setTemplateToDelete(template)}
                         className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
                       >
                         Delete
@@ -208,6 +208,31 @@ function ProjectTemplatesPage() {
           }}
         />
       )}
+      <ConfirmDialog
+        open={Boolean(templateToDelete)}
+        title="Delete project template"
+        description={templateToDelete ? `Delete "${templateToDelete.name}"? Existing projects created from it will not be affected.` : ''}
+        confirmLabel="Delete template"
+        tone="danger"
+        busy={deleteState.isLoading}
+        onCancel={() => setTemplateToDelete(null)}
+        onConfirm={() => {
+          if (!templateToDelete) return
+          const target = templateToDelete
+          setActionError('')
+          setActionSuccess('')
+          void deleteTemplate({ workspaceId, templateId: target.id })
+            .unwrap()
+            .then(() => {
+              setTemplateToDelete(null)
+              setActionSuccess(`"${target.name}" was deleted.`)
+            })
+            .catch((error: unknown) => {
+              setTemplateToDelete(null)
+              setActionError(errorMessage(error))
+            })
+        }}
+      />
     </PageFrame>
   )
 }

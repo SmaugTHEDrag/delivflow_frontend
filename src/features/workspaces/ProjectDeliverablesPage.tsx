@@ -6,7 +6,10 @@ import { useGetWorkspaceQuery, useGetProjectQuery, useListProjectMembersQuery } 
 import { useCreateDeliverableMutation, useListDeliverablesQuery } from './deliverableApi'
 import type { Deliverable, DeliverableStatus } from './deliverableTypes'
 import { PageFrame, PageHeader, Surface, EmptyState } from '@/components/AuthenticatedPage'
+import PaginationControls from '@/components/PaginationControls'
 import ContextualTooltip from '@/features/onboarding/ContextualTooltip'
+
+const DELIVERABLES_PAGE_SIZE = 50
 
 type StatusFilter = 'ALL' | DeliverableStatus
 type SortOption = 'RECENT' | 'NAME' | 'STATUS'
@@ -42,8 +45,9 @@ function ProjectDeliverablesPage() {
   const { currentData: workspace } = useGetWorkspaceQuery(workspaceId)
   const { currentData: project } = useGetProjectQuery({ workspaceId, projectId })
   const { currentData: members = [] } = useListProjectMembersQuery({ workspaceId, projectId })
+  const [page, setPage] = useState(0)
   const { data: deliverables = [], isLoading, isError, refetch } =
-    useListDeliverablesQuery({ workspaceId, projectId })
+    useListDeliverablesQuery({ workspaceId, projectId, page, size: DELIVERABLES_PAGE_SIZE })
   const [createDeliverable, createState] = useCreateDeliverableMutation()
   const [showCreate, setShowCreate] = useState(false)
   const [actionError, setActionError] = useState('')
@@ -275,6 +279,15 @@ function ProjectDeliverablesPage() {
             ))}
           </div>
         </Surface>
+      )}
+      {!isLoading && !isError && (
+        <PaginationControls
+          page={page}
+          pageSize={DELIVERABLES_PAGE_SIZE}
+          itemCount={deliverables.length}
+          loading={isLoading}
+          onPageChange={setPage}
+        />
       )}
     </PageFrame>
   )

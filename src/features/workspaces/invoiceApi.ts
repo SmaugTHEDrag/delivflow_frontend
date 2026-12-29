@@ -12,6 +12,12 @@ import type {
   WorkspaceFinancialInsights,
 } from './invoiceTypes'
 
+function paginationQuery(page = 0, size = 50): string {
+  const safePage = Math.max(0, Math.trunc(page))
+  const safeSize = Math.min(100, Math.max(1, Math.trunc(size)))
+  return `page=${safePage}&size=${safeSize}`
+}
+
 export const invoiceApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     getWorkspaceFinancialInsights: build.query<WorkspaceFinancialInsights, string>({
@@ -21,10 +27,10 @@ export const invoiceApi = baseApi.injectEndpoints({
     }),
     listInvoices: build.query<
       Invoice[],
-      { workspaceId: string; projectId: string }
+      { workspaceId: string; projectId: string; page?: number; size?: number }
     >({
-      query: ({ workspaceId, projectId }) =>
-        `/api/workspaces/${workspaceId}/projects/${projectId}/invoices`,
+      query: ({ workspaceId, projectId, page = 0, size = 50 }) =>
+        `/api/workspaces/${workspaceId}/projects/${projectId}/invoices?${paginationQuery(page, size)}`,
       providesTags: (_result, _error, { workspaceId, projectId }) =>
         [
           { type: 'Invoice', id: `${workspaceId}_${projectId}` },
@@ -184,10 +190,10 @@ export const invoiceApi = baseApi.injectEndpoints({
     }),
     listInvoicePayments: build.query<
       InvoicePaymentHistory,
-      { workspaceId: string; projectId: string; invoiceId: string }
+      { workspaceId: string; projectId: string; invoiceId: string; page?: number; size?: number }
     >({
-      query: ({ workspaceId, projectId, invoiceId }) =>
-        `/api/workspaces/${workspaceId}/projects/${projectId}/invoices/${invoiceId}/payments`,
+      query: ({ workspaceId, projectId, invoiceId, page = 0, size = 50 }) =>
+        `/api/workspaces/${workspaceId}/projects/${projectId}/invoices/${invoiceId}/payments?${paginationQuery(page, size)}`,
       providesTags: (_result, _error, { workspaceId, projectId, invoiceId }) => [
         { type: 'Payment', id: `${workspaceId}_${projectId}_${invoiceId}` },
         { type: 'Invoice', id: `${workspaceId}_${projectId}_${invoiceId}` },
