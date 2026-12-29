@@ -43,7 +43,6 @@ describe('workspace API integration', () => {
           status: 'PENDING',
           expiresAt: '2026-12-26T00:00:00Z',
           createdAt: '2026-12-19T00:00:00Z',
-          invitationToken: 'secure-token',
         }, 201)
       }
       return jsonResponse([])
@@ -51,10 +50,11 @@ describe('workspace API integration', () => {
     vi.stubGlobal('fetch', fetchMock)
     const store = createStore()
 
-    await store.dispatch(workspaceApi.endpoints.createWorkspaceInvitation.initiate({
+    const created = await store.dispatch(workspaceApi.endpoints.createWorkspaceInvitation.initiate({
       workspaceId: 'workspace-1',
       changes: { email: 'member@example.com', role: 'MEMBER' },
     })).unwrap()
+    expect('invitationToken' in created).toBe(false)
     await store.dispatch(workspaceApi.endpoints.listWorkspaceInvitations.initiate('workspace-1')).unwrap()
 
     const postRequest = fetchMock.mock.calls
@@ -62,6 +62,42 @@ describe('workspace API integration', () => {
     expect(new URL(postRequest.url).pathname).toBe('/api/workspaces/workspace-1/invitations')
     expect(postRequest.method).toBe('POST')
     expect(await postRequest.json()).toEqual({ email: 'member@example.com', role: 'MEMBER' })
+  })
+
+  it('sends bounded pagination parameters for deliverables, activity, notifications, invoices and payments', async () => {
+    const requestedUrls: string[] = []
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(async (input, init) => {
+      const request = input instanceof Request ? input : new Request(input as RequestInfo, init)
+      requestedUrls.push(request.url)
+      if (request.url.includes('/payments')) {
+        return jsonResponse({
+          summary: { amountPaid: '0.00', outstandingBalance: '0.00', paymentStatus: 'UNPAID' },
+          payments: [],
+        })
+      }
+      return jsonResponse([])
+    }))
+    const store = createStore()
+
+    await store.dispatch(deliverableApi.endpoints.listDeliverables.initiate({
+      workspaceId: 'ws-1', projectId: 'proj-1', page: 1, size: 250,
+    })).unwrap()
+    await store.dispatch(deliverableApi.endpoints.listProjectActivity.initiate({
+      workspaceId: 'ws-1', projectId: 'proj-1',
+    })).unwrap()
+    await store.dispatch(deliverableApi.endpoints.listNotifications.initiate()).unwrap()
+    await store.dispatch(invoiceApi.endpoints.listInvoices.initiate({
+      workspaceId: 'ws-1', projectId: 'proj-1', page: 2, size: 25,
+    })).unwrap()
+    await store.dispatch(invoiceApi.endpoints.listInvoicePayments.initiate({
+      workspaceId: 'ws-1', projectId: 'proj-1', invoiceId: 'inv-1',
+    })).unwrap()
+
+    expect(requestedUrls[0]).toContain('/deliverables?page=1&size=100')
+    expect(requestedUrls[1]).toContain('/activity?page=0&size=50')
+    expect(requestedUrls[2]).toContain('/api/notifications?page=0&size=50')
+    expect(requestedUrls[3]).toContain('/invoices?page=2&size=25')
+    expect(requestedUrls[4]).toContain('/payments?page=0&size=50')
   })
 
   it('fetches deliverable insights and workspace activity', async () => {

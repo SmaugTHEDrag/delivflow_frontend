@@ -8,6 +8,12 @@ import type {
   WorkspaceDeliverableInsights,
 } from './deliverableTypes'
 
+function paginationQuery(page = 0, size = 50): string {
+  const safePage = Math.max(0, Math.trunc(page))
+  const safeSize = Math.min(100, Math.max(1, Math.trunc(size)))
+  return `page=${safePage}&size=${safeSize}`
+}
+
 export const deliverableApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     getWorkspaceDeliverableInsights: build.query<WorkspaceDeliverableInsights, string>({
@@ -22,10 +28,10 @@ export const deliverableApi = baseApi.injectEndpoints({
     }),
     listDeliverables: build.query<
       Deliverable[],
-      { workspaceId: string; projectId: string }
+      { workspaceId: string; projectId: string; page?: number; size?: number }
     >({
-      query: ({ workspaceId, projectId }) =>
-        `/api/workspaces/${workspaceId}/projects/${projectId}/deliverables`,
+      query: ({ workspaceId, projectId, page = 0, size = 50 }) =>
+        `/api/workspaces/${workspaceId}/projects/${projectId}/deliverables?${paginationQuery(page, size)}`,
       providesTags: (_result, _error, { projectId }) =>
         [{ type: 'Deliverable', id: projectId }],
     }),
@@ -158,10 +164,10 @@ export const deliverableApi = baseApi.injectEndpoints({
     }),
     listProjectActivity: build.query<
       Activity[],
-      { workspaceId: string; projectId: string }
+      { workspaceId: string; projectId: string; page?: number; size?: number }
     >({
-      query: ({ workspaceId, projectId }) =>
-        `/api/workspaces/${workspaceId}/projects/${projectId}/activity`,
+      query: ({ workspaceId, projectId, page = 0, size = 50 }) =>
+        `/api/workspaces/${workspaceId}/projects/${projectId}/activity?${paginationQuery(page, size)}`,
       providesTags: (_result, _error, { projectId }) =>
         [{ type: 'Activity', id: projectId }],
     }),
@@ -180,8 +186,8 @@ export const deliverableApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: [{ type: 'NotificationPreferences', id: 'MY' }, { type: 'Notification', id: 'LIST' }],
     }),
-    listNotifications: build.query<Notification[], void>({
-      query: () => '/api/notifications',
+    listNotifications: build.query<Notification[], { page?: number; size?: number } | void>({
+      query: (args) => `/api/notifications?${paginationQuery(args?.page, args?.size)}`,
       providesTags: [{ type: 'Notification', id: 'LIST' }],
     }),
     getUnreadNotifications: build.query<{ unreadCount: number }, void>({
