@@ -337,6 +337,20 @@ export const workspaceApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _error, { workspaceId }) =>
         [{ type: 'WorkspaceInvitation', id: workspaceId }],
     }),
+    acceptWorkspaceInvitation: build.mutation<WorkspaceInvitation, string>({
+      query: (token) => ({
+        url: `/api/invitations/${encodeURIComponent(token)}/accept`,
+        method: 'POST',
+      }),
+      invalidatesTags: [{ type: 'Workspace', id: 'LIST' }],
+    }),
+    declineWorkspaceInvitation: build.mutation<void, string>({
+      query: (token) => ({
+        url: `/api/invitations/${encodeURIComponent(token)}/decline`,
+        method: 'POST',
+      }),
+      invalidatesTags: [{ type: 'Workspace', id: 'LIST' }],
+    }),
     listProjectMembers: build.query<
       Member[],
       { workspaceId: string; projectId: string }
@@ -413,6 +427,8 @@ export const {
   useListWorkspaceInvitationsQuery,
   useCreateWorkspaceInvitationMutation,
   useCancelWorkspaceInvitationMutation,
+  useAcceptWorkspaceInvitationMutation,
+  useDeclineWorkspaceInvitationMutation,
   useListProjectMembersQuery,
   useAssignProjectMemberMutation,
   useUpdateProjectMemberRoleMutation,

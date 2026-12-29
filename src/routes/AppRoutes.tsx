@@ -3,6 +3,8 @@ import LandingPage from '@/pages/landing/LandingPage'
 import LoginPage from '@/pages/auth/LoginPage'
 import RegisterPage from '@/pages/auth/RegisterPage'
 import GoogleLoginCallbackPage from '@/pages/auth/GoogleLoginCallbackPage'
+import ClerkSsoCallbackPage from '@/pages/auth/ClerkSsoCallbackPage'
+import AcceptInvitationPage from '@/pages/invitations/AcceptInvitationPage'
 import NotFoundPage from '@/pages/NotFoundPage'
 import DashboardShell from '@/components/DashboardShell'
 import WorkspaceMembersPage from '@/features/workspaces/WorkspaceMembersPage'
@@ -22,14 +24,30 @@ import ProjectActivityPage from '@/features/workspaces/ProjectActivityPage'
 import ProjectDeliverableDetailPage from '@/features/workspaces/ProjectDeliverableDetailPage'
 import InvoicesPage from '@/features/workspaces/InvoicesPage'
 import InvoiceDetailsPage from '@/features/workspaces/InvoiceDetailsPage'
-import { useAppSelector } from '@/app/hooks'
-import { Link, Navigate, useLocation } from 'react-router-dom'
+import { useAppDispatch, useAppSelector } from '@/app/hooks'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthBootstrap } from '@/features/auth/authBootstrapContext'
+import { IS_CLERK_AUTH } from '@/features/auth/authConfig'
+import { signOutClerk } from '@/features/auth/clerkTokenBridge'
+import { setUnauthenticated } from '@/features/auth/authSlice'
+import { baseApi } from '@/services/api/baseApi'
 
 function ProtectedRoute() {
   const status = useAppSelector((state) => state.auth.status)
+  const dispatch = useAppDispatch()
   const location = useLocation()
+  const navigate = useNavigate()
   const { retrySession, isRestoring } = useAuthBootstrap()
+
+  const handleSwitchAccount = async () => {
+    dispatch(setUnauthenticated())
+    dispatch(baseApi.util.resetApiState())
+    try {
+      await signOutClerk({ redirectUrl: '/login' })
+    } catch {
+      navigate('/login', { replace: true })
+    }
+  }
   if (status === 'initializing') {
     return <main className="flex min-h-screen items-center justify-center text-sm text-slate-500">Loading...</main>
   }
@@ -47,9 +65,19 @@ function ProtectedRoute() {
         >
           {isRestoring ? 'Checking session...' : 'Try again'}
         </button>
-        <Link className="text-sm font-medium text-blue-700 hover:underline" to="/login">
-          Sign in with another account
-        </Link>
+        {IS_CLERK_AUTH ? (
+          <button
+            type="button"
+            className="text-sm font-medium text-blue-700 hover:underline"
+            onClick={() => void handleSwitchAccount()}
+          >
+            Sign in with another account
+          </button>
+        ) : (
+          <Link className="text-sm font-medium text-blue-700 hover:underline" to="/login">
+            Sign in with another account
+          </Link>
+        )}
       </main>
     )
   }
@@ -72,8 +100,12 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<PublicHomeRoute />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/login/sso-callback" element={<ClerkSsoCallbackPage />} />
+      <Route path="/login/*" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/register/*" element={<RegisterPage />} />
       <Route path="/auth/google/callback" element={<GoogleLoginCallbackPage />} />
+      <Route path="/invitations/accept/:token" element={<AcceptInvitationPage />} />
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/dashboard/:workspaceId" element={<DashboardPage />} />

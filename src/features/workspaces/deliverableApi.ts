@@ -53,10 +53,12 @@ export const deliverableApi = baseApi.injectEndpoints({
         method: 'POST',
         body: { title, description, resourceUrl: resourceUrl || null },
       }),
-      invalidatesTags: (_result, _error, { projectId }) =>
+      invalidatesTags: (_result, _error, { workspaceId, projectId }) =>
         [
           { type: 'Deliverable', id: projectId },
+          { type: 'Deliverable', id: `WORKSPACE_${workspaceId}` },
           { type: 'Activity', id: projectId },
+          { type: 'Activity', id: `WORKSPACE_${workspaceId}` },
           { type: 'Notification', id: 'LIST' },
         ],
     }),

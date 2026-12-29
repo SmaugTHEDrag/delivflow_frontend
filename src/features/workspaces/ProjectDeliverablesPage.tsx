@@ -6,6 +6,7 @@ import { useGetWorkspaceQuery, useGetProjectQuery, useListProjectMembersQuery } 
 import { useCreateDeliverableMutation, useListDeliverablesQuery } from './deliverableApi'
 import type { Deliverable, DeliverableStatus } from './deliverableTypes'
 import { PageFrame, PageHeader, Surface, EmptyState } from '@/components/AuthenticatedPage'
+import ContextualTooltip from '@/features/onboarding/ContextualTooltip'
 
 type StatusFilter = 'ALL' | DeliverableStatus
 type SortOption = 'RECENT' | 'NAME' | 'STATUS'
@@ -137,20 +138,37 @@ function ProjectDeliverablesPage() {
         title="Deliverables"
         description="Review submissions, track versions, and record decisions."
         actions={canManage && project?.status !== 'ARCHIVED' ? (
-          <button
-            type="button"
-            onClick={() => {
-              setActionError('')
-              setSuccessMessage('')
-              setShowCreate(true)
-            }}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300"
+          <ContextualTooltip
+            id="deliverables"
+            align="right"
+            title="Deliverable workflow"
+            description="Create a private draft first, then submit it when ready for client review."
+            when={!showCreate}
           >
-            <Plus size={17} />
-            Upload deliverable
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActionError('')
+                setSuccessMessage('')
+                setShowCreate(true)
+              }}
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300"
+            >
+              <Plus size={17} />
+              Upload deliverable
+            </button>
+          </ContextualTooltip>
         ) : undefined}
       />
+
+      {(!canManage || project?.status === 'ARCHIVED') && (
+        <ContextualTooltip
+          id="deliverables"
+          title="Review deliverables"
+          description="Open submitted deliverables here to inspect versions and record approval decisions."
+          className="mb-5"
+        />
+      )}
 
       {successMessage && (
         <p role="status" className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">

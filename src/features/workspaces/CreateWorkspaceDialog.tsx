@@ -11,8 +11,19 @@ const workspaceSchema = z.object({
 function getErrorMessage(error: unknown) {
   if (typeof error === 'object' && error && 'data' in error) {
     const data = error.data
-    if (typeof data === 'object' && data && 'message' in data && typeof data.message === 'string') {
-      return data.message
+    if (typeof data === 'object' && data) {
+      const record = data as { message?: unknown; errors?: unknown }
+      const baseMessage = typeof record.message === 'string' ? record.message : ''
+      if (typeof record.errors === 'object' && record.errors !== null) {
+        const firstFieldError = Object.values(record.errors as Record<string, unknown>)
+          .find((value): value is string => typeof value === 'string' && value.trim().length > 0)
+        if (firstFieldError) {
+          return baseMessage ? `${baseMessage}: ${firstFieldError}` : firstFieldError
+        }
+      }
+      if (baseMessage) {
+        return baseMessage
+      }
     }
   }
   return 'Workspace could not be created. Please try again.'
