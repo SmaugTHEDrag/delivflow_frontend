@@ -19,10 +19,13 @@ import {
   useUpdateProjectMemberRoleMutation,
 } from './workspaceApi'
 import { PageFrame, PageHeader } from '@/components/AuthenticatedPage'
+import ConfirmDialog from '@/components/ConfirmDialog'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 function ProjectMembersPage() {
   const { workspaceId = '', projectId = '' } = useParams()
   const [open, setOpen] = useState(false)
+  const [memberToRemove, setMemberToRemove] = useState<Member | null>(null)
   const { currentData: currentUser } = useGetCurrentUserQuery()
   const { currentData: workspace } = useGetWorkspaceQuery(workspaceId)
   const { currentData: project, isLoading: projectLoading, isError: projectError } =
@@ -45,13 +48,7 @@ function ProjectMembersPage() {
     .filter((member) => !projectMembers.some((projectMember) => projectMember.userId === member.userId))
     .map((member) => ({ value: member.userId, label: `${member.fullName} (${member.email})` }))
 
-  const errorMessage = (error: unknown) => {
-    if (typeof error === 'object' && error && 'data' in error) {
-      const data = (error as { data?: { message?: string } }).data
-      if (data?.message) return data.message
-    }
-    return 'The operation could not be completed.'
-  }
+  const errorMessage = (error: unknown) => getApiErrorMessage(error, 'The operation could not be completed.')
 
   return (
     <PageFrame>
@@ -99,12 +96,7 @@ function ProjectMembersPage() {
               role: role as ProjectRole,
             })
           }}
-          onRemove={(member) => {
-            if (window.confirm(`Remove ${member.fullName} from this project?`)) {
-              removeState.reset()
-              void removeMember({ workspaceId, projectId, userId: member.userId })
-            }
-          }}
+          onRemove={(member) => setMemberToRemove(member)}
         />
       )}
       {open && <MemberDialog
@@ -125,6 +117,23 @@ function ProjectMembersPage() {
           }).unwrap().then(() => setOpen(false)).catch(() => undefined)
         }}
       />}
+      <ConfirmDialog
+        open={Boolean(memberToRemove)}
+        title="Remove project member"
+        description={memberToRemove ? `Remove ${memberToRemove.fullName} from this project?` : ''}
+        confirmLabel="Remove member"
+        tone="danger"
+        busy={removeState.isLoading}
+        onCancel={() => setMemberToRemove(null)}
+        onConfirm={() => {
+          if (!memberToRemove) return
+          const target = memberToRemove
+          removeState.reset()
+          void removeMember({ workspaceId, projectId, userId: target.userId }).unwrap()
+            .then(() => setMemberToRemove(null))
+            .catch(() => setMemberToRemove(null))
+        }}
+      />
     </PageFrame>
   )
 }

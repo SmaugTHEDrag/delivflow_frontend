@@ -3,6 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { z } from 'zod'
 import { useArchiveWorkspaceMutation, useGetWorkspaceQuery, useUpdateWorkspaceMutation } from './workspaceApi'
 import { PageFrame, PageHeader, Surface } from '@/components/AuthenticatedPage'
+import ConfirmDialog from '@/components/ConfirmDialog'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 const workspaceSettingsSchema = z.object({
   name: z.string().trim().min(1, 'Enter a workspace name.').max(160, 'Use 160 characters or fewer.'),
@@ -10,13 +12,7 @@ const workspaceSettingsSchema = z.object({
 })
 
 function messageFromError(error: unknown) {
-  if (typeof error === 'object' && error && 'data' in error) {
-    const data = error.data
-    if (typeof data === 'object' && data && 'message' in data && typeof data.message === 'string') {
-      return data.message
-    }
-  }
-  return 'The request could not be completed. Please try again.'
+  return getApiErrorMessage(error, 'The request could not be completed. Please try again.')
 }
 
 function WorkspaceSettingsPage() {
@@ -25,6 +21,7 @@ function WorkspaceSettingsPage() {
   const { currentData: workspace, isLoading, isError } = useGetWorkspaceQuery(workspaceId)
   const [updateWorkspace, updateState] = useUpdateWorkspaceMutation()
   const [archiveWorkspace, archiveState] = useArchiveWorkspaceMutation()
+  const [archiveOpen, setArchiveOpen] = useState(false)
   const [validationError, setValidationError] = useState('')
   const [actionError, setActionError] = useState('')
   const formRef = useRef<HTMLFormElement>(null)
@@ -107,13 +104,7 @@ function WorkspaceSettingsPage() {
           <button
             type="button"
             disabled={archiveState.isLoading}
-            onClick={() => {
-              if (window.confirm(`Archive "${workspace.name}"? Its projects and records will be retained.`)) {
-                void archiveWorkspace(workspaceId).unwrap()
-                  .then(() => navigate('/dashboard', { replace: true }))
-                  .catch(() => undefined)
-              }
-            }}
+            onClick={() => setArchiveOpen(true)}
             className="mt-4 rounded-lg border border-red-300 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
           >
             {archiveState.isLoading ? 'Archiving...' : 'Archive workspace'}
@@ -122,6 +113,20 @@ function WorkspaceSettingsPage() {
       )}
         </div>
       </div>
+      <ConfirmDialog
+        open={archiveOpen}
+        title="Archive workspace"
+        description={`Archive "${workspace.name}"? Its projects and records will be retained.`}
+        confirmLabel="Archive workspace"
+        tone="danger"
+        busy={archiveState.isLoading}
+        onCancel={() => setArchiveOpen(false)}
+        onConfirm={() => {
+          void archiveWorkspace(workspaceId).unwrap()
+            .then(() => navigate('/dashboard', { replace: true }))
+            .catch(() => setArchiveOpen(false))
+        }}
+      />
     </PageFrame>
   )
 }
