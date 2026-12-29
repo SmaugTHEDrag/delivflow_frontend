@@ -76,7 +76,9 @@ describe('InvoicePdfDownloadButton', () => {
 
     await act(async () => {
       container.querySelector('button')?.click()
-      await new Promise((resolve) => setTimeout(resolve, 0))
+      await vi.waitFor(() => {
+        expect(createObjectUrl).toHaveBeenCalledOnce()
+      })
     })
 
     expect(createObjectUrl).toHaveBeenCalledOnce()
@@ -108,11 +110,11 @@ describe('InvoicePdfDownloadButton', () => {
 
     await act(async () => {
       container.querySelector('button')?.click()
-      await new Promise((resolve) => setTimeout(resolve, 0))
+      await vi.waitFor(() => {
+        expect(container.textContent).toContain('Try again')
+        expect(container.textContent).toContain('could not be downloaded')
+      })
     })
-
-    expect(container.textContent).toContain('Try again')
-    expect(container.textContent).toContain('could not be downloaded')
   })
 
   it('shows a loading state while the PDF is generated', async () => {
@@ -138,16 +140,19 @@ describe('InvoicePdfDownloadButton', () => {
 
     await act(async () => {
       container.querySelector('button')?.click()
-      await Promise.resolve()
+      await vi.waitFor(() => {
+        expect(container.textContent).toContain('Generating PDF...')
+      })
     })
-    expect(container.textContent).toContain('Generating PDF...')
 
     await act(async () => {
       resolveResponse(new Response(JSON.stringify({ message: 'PDF unavailable' }), {
         status: 500,
         headers: { 'Content-Type': 'application/json' },
       }))
-      await new Promise((resolve) => setTimeout(resolve, 0))
+      await vi.waitFor(() => {
+        expect(container.textContent).toContain('Try again')
+      })
     })
   })
 
