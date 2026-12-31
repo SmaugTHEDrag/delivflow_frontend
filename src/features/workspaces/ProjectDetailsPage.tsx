@@ -5,6 +5,8 @@ import { useGetCurrentUserQuery } from '@/features/auth/authApi'
 import { useGetWorkspaceQuery, useGetProjectQuery, useListProjectMembersQuery, useArchiveProjectMutation, useUpdateProjectMutation } from './workspaceApi'
 import type { Member } from './workspaceTypes'
 import { PageFrame, PageHeader, Surface, StatusBadge } from '@/components/AuthenticatedPage'
+import ConfirmDialog from '@/components/ConfirmDialog'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 const projectSchema = z.object({
   name: z.string().trim().min(1, 'Enter a project name.').max(200, 'Use 200 characters or fewer.'),
@@ -12,13 +14,7 @@ const projectSchema = z.object({
 })
 
 function errorText(error: unknown) {
-  if (typeof error === 'object' && error && 'data' in error) {
-    const data = error.data
-    if (typeof data === 'object' && data && 'message' in data && typeof data.message === 'string') {
-      return data.message
-    }
-  }
-  return 'The request could not be completed. Please try again.'
+  return getApiErrorMessage(error, 'The request could not be completed. Please try again.')
 }
 
 function ProjectDetailsPage() {
@@ -30,6 +26,7 @@ function ProjectDetailsPage() {
   const { currentData: members = [] } = useListProjectMembersQuery({ workspaceId, projectId })
   const [updateProject, updateState] = useUpdateProjectMutation()
   const [archiveProject, archiveState] = useArchiveProjectMutation()
+  const [archiveOpen, setArchiveOpen] = useState(false)
   const [validationError, setValidationError] = useState('')
   const [actionError, setActionError] = useState('')
 
@@ -111,12 +108,7 @@ function ProjectDetailsPage() {
           <button
             type="button"
             disabled={archiveState.isLoading}
-            onClick={() => {
-              if (window.confirm(`Archive "${project.name}"? Project data will be retained.`)) {
-                void archiveProject({ workspaceId, projectId }).unwrap()
-                  .catch((error: unknown) => setActionError(errorText(error)))
-              }
-            }}
+            onClick={() => setArchiveOpen(true)}
             className="rounded-lg border border-red-300 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
           >
             {archiveState.isLoading ? 'Archiving...' : 'Archive project'}
@@ -125,6 +117,23 @@ function ProjectDetailsPage() {
       </div>
         </div>
       </div>
+      <ConfirmDialog
+        open={archiveOpen}
+        title="Archive project"
+        description={`Archive "${project.name}"? Project data will be retained.`}
+        confirmLabel="Archive project"
+        tone="danger"
+        busy={archiveState.isLoading}
+        onCancel={() => setArchiveOpen(false)}
+        onConfirm={() => {
+          void archiveProject({ workspaceId, projectId }).unwrap()
+            .then(() => setArchiveOpen(false))
+            .catch((error: unknown) => {
+              setArchiveOpen(false)
+              setActionError(errorText(error))
+            })
+        }}
+      />
     </PageFrame>
   )
 }

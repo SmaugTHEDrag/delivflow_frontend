@@ -59,10 +59,10 @@ describe('ProjectTemplatesPage', () => {
     vi.unstubAllGlobals()
   })
 
-  it('renders member access as read-only', async () => {
+  it('restricts project templates to workspace owners and administrators', async () => {
     const store = createStore()
     store.dispatch(setAccessToken({ accessToken: 'test-token', expiresIn: 300 }))
-    vi.stubGlobal('fetch', vi.fn<typeof fetch>(async (input) => {
+    const fetchMock = vi.fn<typeof fetch>(async (input) => {
       const request = input instanceof Request
         ? input
         : new Request(input as RequestInfo)
@@ -78,11 +78,9 @@ describe('ProjectTemplatesPage', () => {
           updatedAt: '2026-12-13T00:00:00Z',
         })
       }
-      if (path === '/api/workspaces/workspace-1/project-templates') {
-        return jsonResponse([template()])
-      }
       return jsonResponse([])
-    }))
+    })
+    vi.stubGlobal('fetch', fetchMock)
 
     await act(async () => {
       root.render(
@@ -100,14 +98,13 @@ describe('ProjectTemplatesPage', () => {
         </StrictMode>,
       )
     })
-    for (let attempt = 0; attempt < 10 && !container.textContent?.includes('Website'); attempt += 1) {
+    for (let attempt = 0; attempt < 10 && !container.textContent?.includes('workspace owners and administrators'); attempt += 1) {
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 10))
       })
     }
 
-    expect(container.textContent).toContain('Website')
-    expect(container.textContent).toContain('View details')
+    expect(container.textContent).toContain('workspace owners and administrators')
     expect(container.textContent).not.toContain('New template')
     expect(container.textContent).not.toContain('Duplicate')
   })

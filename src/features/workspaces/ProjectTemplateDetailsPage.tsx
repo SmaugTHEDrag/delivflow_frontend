@@ -8,43 +8,55 @@ import {
 } from './workspaceApi'
 import ProjectTemplateDialog from './ProjectTemplateDialog'
 import { PageFrame, PageHeader, Surface } from '@/components/AuthenticatedPage'
+import ConfirmDialog from '@/components/ConfirmDialog'
+import { getApiErrorMessage, isForbiddenError } from '@/utils/apiError'
 
 function errorMessage(error: unknown) {
-  if (typeof error === 'object' && error && 'data' in error) {
-    const data = error.data
-    if (typeof data === 'object' && data && 'message' in data && typeof data.message === 'string') {
-      return data.message
-    }
-  }
-  return 'The operation could not be completed.'
+  return getApiErrorMessage(error, 'The operation could not be completed.')
 }
 
 function ProjectTemplateDetailsPage() {
   const { workspaceId = '', templateId = '' } = useParams()
   const navigate = useNavigate()
   const [editOpen, setEditOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
   const [actionError, setActionError] = useState('')
   const [actionSuccess, setActionSuccess] = useState('')
-  const { currentData: workspace } = useGetWorkspaceQuery(workspaceId)
+  const { currentData: workspace, isLoading: workspaceLoading } = useGetWorkspaceQuery(workspaceId)
+  const canManage = workspace?.currentUserRole === 'OWNER'
+    || workspace?.currentUserRole === 'ADMIN'
+  const canCreateProject = workspace?.currentUserRole === 'OWNER'
   const {
     currentData: template,
     isLoading,
     isError,
-  } = useGetProjectTemplateQuery({ workspaceId, templateId })
+    error: templateError,
+  } = useGetProjectTemplateQuery(
+    { workspaceId, templateId },
+    { skip: !workspaceId || !templateId || (Boolean(workspace) && !canManage) },
+  )
   const [duplicateTemplate, duplicateState] = useDuplicateProjectTemplateMutation()
   const [deleteTemplate, deleteState] = useDeleteProjectTemplateMutation()
-  const canManage = workspace?.currentUserRole === 'OWNER'
-    || workspace?.currentUserRole === 'ADMIN'
-  const canCreateProject = workspace?.currentUserRole === 'OWNER'
   const busy = duplicateState.isLoading || deleteState.isLoading
 
-  if (isLoading) {
+  if (isLoading || workspaceLoading) {
     return <main className="mx-auto max-w-[980px] px-5 py-8 text-sm text-slate-500 md:px-8">Loading template...</main>
+  }
+  if (workspace && !canManage) {
+    return (
+      <main className="mx-auto max-w-[980px] px-5 py-8 text-sm text-amber-900 md:px-8">
+        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-5">
+          Project templates are available only to workspace owners and administrators.
+        </div>
+      </main>
+    )
   }
   if (isError || !template) {
     return (
       <main className="mx-auto max-w-[980px] px-5 py-8 text-sm text-red-700 md:px-8">
-        Template could not be loaded or is not accessible in this workspace.
+        {isForbiddenError(templateError)
+          ? 'You do not have permission to view this project template.'
+          : 'Template could not be loaded or is not accessible in this workspace.'}
       </main>
     )
   }
@@ -90,14 +102,7 @@ function ProjectTemplateDetailsPage() {
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => {
-                    if (!window.confirm(`Delete "${template.name}"?`)) return
-                    setActionError('')
-                    setActionSuccess('')
-                    void deleteTemplate({ workspaceId, templateId }).unwrap()
-                      .then(() => navigate(`/workspaces/${workspaceId}/project-templates`, { replace: true }))
-                      .catch((error: unknown) => setActionError(errorMessage(error)))
-                  }}
+                  onClick={() => setDeleteOpen(true)}
                   className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
                 >
                   Delete
@@ -139,6 +144,25 @@ function ProjectTemplateDetailsPage() {
           }}
         />
       )}
+      <ConfirmDialog
+        open={deleteOpen}
+        title="Delete project template"
+        description={`Delete "${template.name}"? Existing projects created from it will not be affected.`}
+        confirmLabel="Delete template"
+        tone="danger"
+        busy={deleteState.isLoading}
+        onCancel={() => setDeleteOpen(false)}
+        onConfirm={() => {
+          setActionError('')
+          setActionSuccess('')
+          void deleteTemplate({ workspaceId, templateId }).unwrap()
+            .then(() => navigate(`/workspaces/${workspaceId}/project-templates`, { replace: true }))
+            .catch((error: unknown) => {
+              setDeleteOpen(false)
+              setActionError(errorMessage(error))
+            })
+        }}
+      />
     </PageFrame>
   )
 }

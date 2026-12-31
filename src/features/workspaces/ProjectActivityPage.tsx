@@ -1,7 +1,11 @@
+import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { RefreshCw } from 'lucide-react'
 import { useListProjectActivityQuery } from './deliverableApi'
 import { PageFrame, PageHeader, Surface, EmptyState } from '@/components/AuthenticatedPage'
+import PaginationControls from '@/components/PaginationControls'
+
+const ACTIVITY_PAGE_SIZE = 50
 
 function actionLabel(action: string) {
   return action.toLowerCase().replaceAll('_', ' ').replace(/^\w/, (letter) => letter.toUpperCase())
@@ -36,8 +40,12 @@ function actionDescription(activity: { action: string }) {
 
 function ProjectActivityPage() {
   const { workspaceId = '', projectId = '' } = useParams()
+  const [page, setPage] = useState(0)
   const { data: activities = [], isLoading, isError, refetch } =
-    useListProjectActivityQuery({ workspaceId, projectId }, { pollingInterval: 30000 })
+    useListProjectActivityQuery(
+      { workspaceId, projectId, page, size: ACTIVITY_PAGE_SIZE },
+      { pollingInterval: 30000 },
+    )
 
   if (isLoading) return <main className="mx-auto max-w-[1180px] px-5 py-8 text-sm text-slate-500 md:px-8">Loading activity...</main>
   if (isError) return (
@@ -88,6 +96,13 @@ function ProjectActivityPage() {
             </li>
           ))}
         </ol>
+        <PaginationControls
+          page={page}
+          pageSize={ACTIVITY_PAGE_SIZE}
+          itemCount={activities.length}
+          loading={isLoading}
+          onPageChange={setPage}
+        />
         </Surface>
       )}
     </PageFrame>

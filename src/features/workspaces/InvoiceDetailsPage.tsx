@@ -28,6 +28,9 @@ import {
 } from './invoiceTypes'
 import { formatCurrencyAmount } from '@/utils/currency'
 import { PageFrame, PageHeader, StatusBadge, Surface, Tooltip } from '@/components/AuthenticatedPage'
+import ConfirmDialog from '@/components/ConfirmDialog'
+import PaginationControls from '@/components/PaginationControls'
+import { getApiErrorMessage } from '@/utils/apiError'
 import InvoicePdfDownloadButton from './InvoicePdfDownloadButton'
 
 const editSchema = z.object({
@@ -40,7 +43,7 @@ const itemSchema = z.object({
   name: z.string().trim().min(1, 'Enter an item name.').max(200, 'Use 200 characters or fewer.'),
   description: z.string().trim().max(2000, 'Use 2,000 characters or fewer.'),
   quantity: z.string().regex(/^(?:\d{1,9})(?:\.\d{1,3})?$/, 'Enter a quantity with up to 3 decimal places.'),
-  unitPrice: z.string().regex(/^(?:\d{1,8})(?:\.\d{1,2})?$/, 'Enter a price with up to 2 decimal places.'),
+  unitPrice: z.string().regex(/^(?:\d{1,13})(?:\.\d{1,2})?$/, 'Enter a price with up to 13 integer digits and 2 decimal places.'),
 })
 
 const paymentSchema = z.object({
@@ -52,12 +55,26 @@ const paymentSchema = z.object({
 })
 
 function errorText(error: unknown) {
-  if (typeof error === 'object' && error && 'data' in error) {
-    const data = (error as { data?: { message?: string } }).data
-    if (data?.message) return data.message
-  }
-  return 'The operation could not be completed.'
+  return getApiErrorMessage(error, 'The operation could not be completed.')
 }
+
+const PAYMENTS_PAGE_SIZE = 50
+
+type PendingInvoiceAction =
+  | { type: 'deleteDraft' }
+  | { type: 'issue' }
+  | { type: 'removeItem'; itemId: string; itemName: string }
+  | {
+      type: 'recordPayment'
+      changes: {
+        amount: string
+        paymentDate: string
+        paymentMethod: InvoicePaymentMethod
+        referenceNumber: string | null
+        note: string | null
+      }
+    }
+  | { type: 'reversePayment'; paymentId: string; amount: string | number }
 
 function InvoiceDetailsPage() {
   const { workspaceId = '', projectId = '', invoiceId = '' } = useParams()
@@ -75,13 +92,14 @@ function InvoiceDetailsPage() {
   const [addItem, addItemState] = useAddInvoiceItemMutation()
   const [updateItem, updateItemState] = useUpdateInvoiceItemMutation()
   const [removeItem, removeItemState] = useRemoveInvoiceItemMutation()
+  const [paymentsPage, setPaymentsPage] = useState(0)
   const {
     data: paymentHistory,
     isLoading: paymentHistoryLoading,
     isError: paymentHistoryError,
     refetch: refetchPaymentHistory,
   } = useListInvoicePaymentsQuery(
-    { workspaceId, projectId, invoiceId },
+    { workspaceId, projectId, invoiceId, page: paymentsPage, size: PAYMENTS_PAGE_SIZE },
     { skip: !invoice || invoice.status === 'DRAFT' },
   )
   const [recordPayment, recordPaymentState] = useRecordInvoicePaymentMutation()
@@ -91,6 +109,7 @@ function InvoiceDetailsPage() {
   const [editingItem, setEditingItem] = useState<InvoiceItem | null>(null)
   const [voidOpen, setVoidOpen] = useState(false)
   const [paymentOpen, setPaymentOpen] = useState(false)
+  const [pendingAction, setPendingAction] = useState<PendingInvoiceAction | null>(null)
   const [error, setError] = useState('')
 
   const self = members.find((member) => member.keycloakId === currentUser?.sub)
@@ -190,11 +209,8 @@ function InvoiceDetailsPage() {
       setError(parsed.error.issues[0]?.message ?? 'Check the payment fields.')
       return
     }
-    if (!window.confirm(`Record a payment of ${formatCurrencyAmount(parsed.data.amount, invoice?.currencyCode)}?`)) return
-    void recordPayment({
-      workspaceId,
-      projectId,
-      invoiceId,
+    setPendingAction({
+      type: 'recordPayment',
       changes: {
         amount: parsed.data.amount,
         paymentDate: parsed.data.paymentDate,
@@ -202,9 +218,7 @@ function InvoiceDetailsPage() {
         referenceNumber: parsed.data.referenceNumber || null,
         note: parsed.data.note || null,
       },
-    }).unwrap()
-      .then(() => setPaymentOpen(false))
-      .catch((unknownError: unknown) => setError(errorText(unknownError)))
+    })
   }
 
   if (isLoading) return <main className="mx-auto max-w-[980px] px-5 py-8 text-sm text-slate-500">Loading invoice...</main>
@@ -238,22 +252,14 @@ function InvoiceDetailsPage() {
             {canManage && invoice.status === 'DRAFT' && (
               <>
                 <button type="button" disabled={busy} onClick={() => setEditing(true)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50">Edit Invoice</button>
-                <button type="button" disabled={busy} onClick={() => {
-                  if (!window.confirm('Delete this draft invoice?')) return
-                  void deleteInvoice({ workspaceId, projectId, invoiceId }).unwrap()
-                    .then(() => navigate(`/workspaces/${workspaceId}/projects/${projectId}/invoices`, { replace: true }))
-                    .catch((unknownError: unknown) => setError(errorText(unknownError)))
-                }} className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-50">Delete</button>
+                <button type="button" disabled={busy} onClick={() => setPendingAction({ type: 'deleteDraft' })} className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-50">Delete</button>
                 <Tooltip text="Officially issue this invoice. Once issued, its details and amounts can no longer be edited." className="shrink-0">
                   <button type="button" disabled={busy} onClick={() => {
                     if ((invoice.items ?? []).length === 0) {
                       setError('Add at least one invoice item before issuing.')
                       return
                     }
-                    if (!window.confirm('Issue this invoice and assign an official number?')) return
-                    void issueInvoice({ workspaceId, projectId, invoiceId })
-                      .unwrap()
-                      .catch((unknownError: unknown) => setError(errorText(unknownError)))
+                    setPendingAction({ type: 'issue' })
                   }} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Issue Invoice</button>
                 </Tooltip>
               </>
@@ -432,13 +438,7 @@ function InvoiceDetailsPage() {
                           <button
                             type="button"
                             disabled={busy}
-                            onClick={() => {
-                              if (!window.confirm('Remove this invoice item?')) return
-                              setError('')
-                              void removeItem({ workspaceId, projectId, invoiceId, itemId: item.id })
-                                .unwrap()
-                                .catch((unknownError: unknown) => setError(errorText(unknownError)))
-                            }}
+                            onClick={() => setPendingAction({ type: 'removeItem', itemId: item.id, itemName: item.name })}
                             className="text-xs font-semibold text-red-700 disabled:opacity-50"
                           >
                             Remove
@@ -450,6 +450,13 @@ function InvoiceDetailsPage() {
                 ))}
               </tbody>
             </table>
+            <PaginationControls
+              page={paymentsPage}
+              pageSize={PAYMENTS_PAGE_SIZE}
+              itemCount={paymentHistory?.payments.length ?? 0}
+              loading={paymentHistoryLoading}
+              onPageChange={setPaymentsPage}
+            />
           </div>
         )}
         <dl className="mt-5 ml-auto grid max-w-xs gap-2 border-t border-slate-100 pt-4 text-sm">
@@ -498,20 +505,11 @@ function InvoiceDetailsPage() {
                           <button
                             type="button"
                             disabled={busy}
-                            onClick={() => {
-                              const reason = window.prompt('Reason for reversing this payment:')
-                              if (!reason?.trim()) return
-                              if (!window.confirm(`Reverse the ${formatCurrencyAmount(payment.amount, invoice.currencyCode)} payment?`)) return
-                              setError('')
-                              void reversePayment({
-                                workspaceId,
-                                projectId,
-                                invoiceId,
-                                paymentId: payment.id,
-                                changes: { reason: reason.trim() },
-                              }).unwrap()
-                                .catch((unknownError: unknown) => setError(errorText(unknownError)))
-                            }}
+                            onClick={() => setPendingAction({
+                              type: 'reversePayment',
+                              paymentId: payment.id,
+                              amount: payment.amount,
+                            })}
                             className="text-xs font-semibold text-red-700 disabled:opacity-50"
                           >
                             Reverse
@@ -523,6 +521,13 @@ function InvoiceDetailsPage() {
                 ))}
               </tbody>
             </table>
+            <PaginationControls
+              page={paymentsPage}
+              pageSize={PAYMENTS_PAGE_SIZE}
+              itemCount={paymentHistory?.payments.length ?? 0}
+              loading={paymentHistoryLoading}
+              onPageChange={setPaymentsPage}
+            />
           </div>
         ) : null}
       </Surface>
@@ -627,6 +632,104 @@ function InvoiceDetailsPage() {
           </form>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingAction)}
+        title={
+          pendingAction?.type === 'deleteDraft'
+            ? 'Delete draft invoice'
+            : pendingAction?.type === 'issue'
+              ? 'Issue invoice'
+              : pendingAction?.type === 'removeItem'
+                ? 'Remove invoice item'
+                : pendingAction?.type === 'recordPayment'
+                  ? 'Record payment'
+                  : 'Reverse payment'
+        }
+        description={
+          pendingAction?.type === 'deleteDraft'
+            ? 'Delete this draft invoice? This action cannot be undone.'
+            : pendingAction?.type === 'issue'
+              ? 'Issue this invoice and assign an official number? Once issued, details and line items cannot be edited.'
+              : pendingAction?.type === 'removeItem'
+                ? `Remove "${pendingAction.itemName}" from this draft invoice?`
+                : pendingAction?.type === 'recordPayment'
+                  ? `Record a payment of ${formatCurrencyAmount(pendingAction.changes.amount, invoice.currencyCode)}?`
+                  : pendingAction?.type === 'reversePayment'
+                    ? `Reverse the ${formatCurrencyAmount(pendingAction.amount, invoice.currencyCode)} payment? Provide a reason for the audit log.`
+                    : ''
+        }
+        confirmLabel={
+          pendingAction?.type === 'deleteDraft'
+            ? 'Delete draft'
+            : pendingAction?.type === 'issue'
+              ? 'Issue invoice'
+              : pendingAction?.type === 'removeItem'
+                ? 'Remove item'
+                : pendingAction?.type === 'recordPayment'
+                  ? 'Record payment'
+                  : 'Reverse payment'
+        }
+        tone={pendingAction?.type === 'issue' || pendingAction?.type === 'recordPayment' ? 'primary' : 'danger'}
+        busy={busy}
+        inputLabel={pendingAction?.type === 'reversePayment' ? 'Reversal reason' : undefined}
+        inputPlaceholder={pendingAction?.type === 'reversePayment' ? 'Enter the reason for reversing this payment' : undefined}
+        inputRequired={pendingAction?.type === 'reversePayment'}
+        onCancel={() => setPendingAction(null)}
+        onConfirm={(inputValue) => {
+          if (!pendingAction) return
+          const action = pendingAction
+          setError('')
+          if (action.type === 'deleteDraft') {
+            void deleteInvoice({ workspaceId, projectId, invoiceId }).unwrap()
+              .then(() => {
+                setPendingAction(null)
+                navigate(`/workspaces/${workspaceId}/projects/${projectId}/invoices`, { replace: true })
+              })
+              .catch((unknownError: unknown) => {
+                setPendingAction(null)
+                setError(errorText(unknownError))
+              })
+          } else if (action.type === 'issue') {
+            void issueInvoice({ workspaceId, projectId, invoiceId }).unwrap()
+              .then(() => setPendingAction(null))
+              .catch((unknownError: unknown) => {
+                setPendingAction(null)
+                setError(errorText(unknownError))
+              })
+          } else if (action.type === 'removeItem') {
+            void removeItem({ workspaceId, projectId, invoiceId, itemId: action.itemId }).unwrap()
+              .then(() => setPendingAction(null))
+              .catch((unknownError: unknown) => {
+                setPendingAction(null)
+                setError(errorText(unknownError))
+              })
+          } else if (action.type === 'recordPayment') {
+            void recordPayment({ workspaceId, projectId, invoiceId, changes: action.changes }).unwrap()
+              .then(() => {
+                setPendingAction(null)
+                setPaymentOpen(false)
+              })
+              .catch((unknownError: unknown) => {
+                setPendingAction(null)
+                setError(errorText(unknownError))
+              })
+          } else if (action.type === 'reversePayment') {
+            void reversePayment({
+              workspaceId,
+              projectId,
+              invoiceId,
+              paymentId: action.paymentId,
+              changes: { reason: (inputValue ?? '').trim() },
+            }).unwrap()
+              .then(() => setPendingAction(null))
+              .catch((unknownError: unknown) => {
+                setPendingAction(null)
+                setError(errorText(unknownError))
+              })
+          }
+        }}
+      />
     </PageFrame>
   )
 }

@@ -41,22 +41,26 @@ describe('InvoicePdfDownloadButton', () => {
   })
 
   it('downloads an issued invoice with a safe filename and cleans up the object URL', async () => {
-    const createObjectUrl = vi.fn(() => 'blob:invoice-pdf')
-    const revokeObjectUrl = vi.fn()
-    Object.defineProperty(URL, 'createObjectURL', {
-      configurable: true,
-      value: createObjectUrl,
+    const pdfContent = '%PDF-1.7\n1 0 obj\n<<>>\nendobj\n'
+    const pdfBytes = new TextEncoder().encode(pdfContent)
+    const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:invoice-pdf')
+    const revokeObjectUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
+
+    let clickedHref = ''
+    let clickedDownload = ''
+    let wasConnectedOnClick = false
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clickedHref = this.getAttribute('href') ?? ''
+      clickedDownload = this.download
+      wasConnectedOnClick = this.isConnected
     })
-    Object.defineProperty(URL, 'revokeObjectURL', {
-      configurable: true,
-      value: revokeObjectUrl,
-    })
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
-    vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () =>
-      new Response(new Blob(['%PDF-1.7']), {
+
+    const fetchMock = vi.fn<typeof fetch>(async () =>
+      new Response(pdfBytes, {
         status: 200,
         headers: { 'Content-Type': 'application/pdf' },
-      })))
+      }))
+    vi.stubGlobal('fetch', fetchMock)
 
     await act(async () => {
       root.render(
@@ -76,16 +80,44 @@ describe('InvoicePdfDownloadButton', () => {
 
     await act(async () => {
       container.querySelector('button')?.click()
-      await new Promise((resolve) => setTimeout(resolve, 0))
+      await vi.waitFor(() => {
+        expect(revokeObjectUrl).toHaveBeenCalledWith('blob:invoice-pdf')
+      })
     })
 
+    expect(fetchMock).toHaveBeenCalledOnce()
+    const [input, init] = fetchMock.mock.calls[0] ?? []
+    const request = input instanceof Request ? input : new Request(input as RequestInfo, init)
+    expect(request.method).toBe('GET')
+    expect(new URL(request.url).pathname).toBe(
+      '/api/workspaces/workspace-1/projects/project-1/invoices/invoice-1/pdf',
+    )
+
     expect(createObjectUrl).toHaveBeenCalledOnce()
+    const [downloadedBlob] = createObjectUrl.mock.calls[0] ?? []
+    expect(downloadedBlob).toBeDefined()
+    expect((downloadedBlob as Blob).type).toBe('application/pdf')
+    expect((downloadedBlob as Blob).size).toBe(pdfBytes.byteLength)
+    await expect((downloadedBlob as Blob).text()).resolves.toBe(pdfContent)
+
     expect(click).toHaveBeenCalledOnce()
-    expect(revokeObjectUrl).toHaveBeenCalledWith('blob:invoice-pdf')
+    expect(wasConnectedOnClick).toBe(true)
+    expect(clickedHref).toBe('blob:invoice-pdf')
+    expect(clickedDownload).toBe('INV-2026-000001.pdf')
+    expect(document.body.querySelector('a')).toBeNull()
+
+    expect(revokeObjectUrl).toHaveBeenCalledOnce()
+    expect(click.mock.invocationCallOrder[0]).toBeLessThan(
+      revokeObjectUrl.mock.invocationCallOrder[0] ?? 0,
+    )
     expect(invoicePdfFilename('INV/2026 000001')).toBe('INV-2026-000001.pdf')
+    expect(invoicePdfFilename(null)).toBe('invoice.pdf')
+    expect(invoicePdfFilename(' ../..// ')).toBe('invoice.pdf')
   })
 
   it('shows retryable error feedback when the download fails', async () => {
+    const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:invoice-pdf')
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
     vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () =>
       new Response(JSON.stringify({ message: 'PDF unavailable' }), {
         status: 500,
@@ -108,11 +140,53 @@ describe('InvoicePdfDownloadButton', () => {
 
     await act(async () => {
       container.querySelector('button')?.click()
-      await new Promise((resolve) => setTimeout(resolve, 0))
+      await vi.waitFor(() => {
+        expect(container.textContent).toContain('Try again')
+        expect(container.textContent).toContain('could not be downloaded')
+      })
     })
 
-    expect(container.textContent).toContain('Try again')
-    expect(container.textContent).toContain('could not be downloaded')
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      'The invoice PDF could not be downloaded. Please try again.',
+    )
+    expect(createObjectUrl).not.toHaveBeenCalled()
+    expect(click).not.toHaveBeenCalled()
+  })
+
+  it('blocks download when the backend rejects an unauthorized request', async () => {
+    const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:invoice-pdf')
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () =>
+      new Response(JSON.stringify({ message: 'Forbidden' }), {
+        status: 403,
+        headers: { 'Content-Type': 'application/json' },
+      })))
+
+    await act(async () => {
+      root.render(
+        <Provider store={createStore()}>
+          <InvoicePdfDownloadButton
+            workspaceId="workspace-1"
+            projectId="project-1"
+            invoiceId="invoice-1"
+            invoiceNumber="INV-2026-000001"
+            invoiceStatus="ISSUED"
+          />
+        </Provider>,
+      )
+    })
+
+    await act(async () => {
+      container.querySelector('button')?.click()
+      await vi.waitFor(() => {
+        expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+          'could not be downloaded',
+        )
+      })
+    })
+
+    expect(createObjectUrl).not.toHaveBeenCalled()
+    expect(click).not.toHaveBeenCalled()
   })
 
   it('shows a loading state while the PDF is generated', async () => {
@@ -138,34 +212,46 @@ describe('InvoicePdfDownloadButton', () => {
 
     await act(async () => {
       container.querySelector('button')?.click()
-      await Promise.resolve()
+      await vi.waitFor(() => {
+        expect(container.textContent).toContain('Generating PDF...')
+      })
     })
-    expect(container.textContent).toContain('Generating PDF...')
+    expect(container.querySelector('button')?.disabled).toBe(true)
 
     await act(async () => {
       resolveResponse(new Response(JSON.stringify({ message: 'PDF unavailable' }), {
         status: 500,
         headers: { 'Content-Type': 'application/json' },
       }))
-      await new Promise((resolve) => setTimeout(resolve, 0))
+      await vi.waitFor(() => {
+        expect(container.textContent).toContain('Try again')
+      })
     })
+    expect(container.querySelector('button')?.disabled).toBe(false)
   })
 
-  it('does not render for draft or cancelled invoices', async () => {
-    await act(async () => {
-      root.render(
-        <Provider store={createStore()}>
-          <InvoicePdfDownloadButton
-            workspaceId="workspace-1"
-            projectId="project-1"
-            invoiceId="invoice-1"
-            invoiceNumber="INV-2026-000001"
-            invoiceStatus="DRAFT"
-          />
-        </Provider>,
-      )
-    })
+  it.each(['DRAFT', 'VOID'] as const)(
+    'does not render for %s invoices',
+    async (invoiceStatus) => {
+      const fetchMock = vi.fn<typeof fetch>()
+      vi.stubGlobal('fetch', fetchMock)
 
-    expect(container.querySelector('button')).toBeNull()
-  })
+      await act(async () => {
+        root.render(
+          <Provider store={createStore()}>
+            <InvoicePdfDownloadButton
+              workspaceId="workspace-1"
+              projectId="project-1"
+              invoiceId="invoice-1"
+              invoiceNumber="INV-2026-000001"
+              invoiceStatus={invoiceStatus}
+            />
+          </Provider>,
+        )
+      })
+
+      expect(container.querySelector('button')).toBeNull()
+      expect(fetchMock).not.toHaveBeenCalled()
+    },
+  )
 })

@@ -12,7 +12,10 @@ import { useCreateInvoiceMutation, useListInvoicesQuery } from './invoiceApi'
 import { formatCurrencyAmount } from '@/utils/currency'
 import { invoicePaymentStatusLabel, invoiceStatusPresentation, type InvoiceStatus } from './invoiceTypes'
 import { EmptyState, PageFrame, PageHeader, StatusBadge, Surface } from '@/components/AuthenticatedPage'
+import PaginationControls from '@/components/PaginationControls'
 import ContextualTooltip from '@/features/onboarding/ContextualTooltip'
+
+const INVOICES_PAGE_SIZE = 50
 
 const invoiceSchema = z.object({
   clientUserId: z.string().min(1, 'Select a client.'),
@@ -40,12 +43,13 @@ function InvoicesPage() {
   const { currentData: workspace } = useGetWorkspaceQuery(workspaceId)
   const { currentData: project } = useGetProjectQuery({ workspaceId, projectId })
   const { currentData: members = [] } = useListProjectMembersQuery({ workspaceId, projectId })
+  const [page, setPage] = useState(0)
   const {
     data: invoices = [],
     isLoading,
     isError,
     refetch,
-  } = useListInvoicesQuery({ workspaceId, projectId })
+  } = useListInvoicesQuery({ workspaceId, projectId, page, size: INVOICES_PAGE_SIZE })
   const [createInvoice, createState] = useCreateInvoiceMutation()
   const [showCreate, setShowCreate] = useState(false)
   const [search, setSearch] = useState('')
@@ -276,6 +280,15 @@ function InvoicesPage() {
             </Link>
           ))}
         </section>
+      )}
+      {!isLoading && !isError && (
+        <PaginationControls
+          page={page}
+          pageSize={INVOICES_PAGE_SIZE}
+          itemCount={invoices.length}
+          loading={isLoading}
+          onPageChange={setPage}
+        />
       )}
     </PageFrame>
   )

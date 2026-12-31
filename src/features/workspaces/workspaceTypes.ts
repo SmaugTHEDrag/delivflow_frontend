@@ -123,7 +123,6 @@ export interface WorkspaceInvitation {
   status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' | 'CANCELLED'
   expiresAt: string
   createdAt: string
-  invitationToken: string | null
 }
 
 export interface CreateWorkspaceInvitationRequest {
